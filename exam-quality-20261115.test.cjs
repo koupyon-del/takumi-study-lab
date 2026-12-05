@@ -9,8 +9,8 @@ const context={data,window:{},console,Date,Math,Set,Map};
 vm.createContext(context);
 vm.runInContext(fs.readFileSync('exam-quality-bank-20261115.js','utf8'),context);
 const declared=context.window.TakumiExamQualityBank;
-assert.equal(declared.total,80);
-assert.deepEqual(JSON.parse(JSON.stringify(declared.counts)),{history:20,geography:20,math:10,english:10,science:10,japanese:10});
+assert.equal(declared.total,128);
+assert.deepEqual(JSON.parse(JSON.stringify(declared.counts)),{"history":26,"geography":28,"math":20,"english":18,"science":20,"japanese":16});
 const seenIds=new Set(),ban=/すべて|全て|完全|絶対|必ず|一切|だけ|しか|ゼロ|全面|禁止|全員|どの国も|どこにも/;
 for(const cat of cats){
  const curated=data[cat].filter(q=>q.examQuality==='mi2026-2nd-final');
@@ -43,7 +43,7 @@ for(const script of scripts.slice(0,bankIndex)){
  vm.runInNewContext(fs.readFileSync(script,'utf8'),{data:live,window:liveWindow,console},{filename:script});
 }
 vm.runInNewContext(fs.readFileSync(bankTag,'utf8'),{data:live,window:liveWindow,console},{filename:bankTag});
-assert.equal(liveWindow.TakumiExamQualityBank.total,80,'New questions must load alongside all legacy banks');
+assert.equal(liveWindow.TakumiExamQualityBank.total,128,'New questions must load alongside all legacy banks');
 
 assert.ok(html.includes('exam-quality-bank-20261115.js?v=1'));
 assert.ok(html.includes('exam-quality-router-20261115.js?v=1'));
@@ -79,4 +79,4 @@ for(const cat of cats){
  assert.equal(context.state.set.length,10,cat+' quick practice count');
  assert.equal(context.state.set.filter(q=>q.examQuality).length,10,cat+' quick practice fully curated');
 }
-console.log('PASS: 80 MI final questions; plausible distinct distractors; exam and MI selectors; quick 10-question practice for six subjects');
+console.log('PASS: 128 MI practice questions; plausible distinct distractors; exam and MI selectors; quick 10-question practice for six subjects');

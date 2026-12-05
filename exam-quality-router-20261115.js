@@ -105,15 +105,15 @@ render=function(){
  const q=state.set?.[state.i];
  if(!isCurated(q))return;
  const el=document.getElementById('takumi-adaptive-hint');
- if(el)el.textContent='期末・厳選4択｜想定難度 L'+q.level+'/5。根拠まで考えてから選択しよう（難度は暫定）。';
+ if(el)el.textContent='MI実戦・厳選4択｜想定難度 L'+q.level+'/5。根拠まで考えてから選択しよう（難度は暫定）。';
 };
 function buildPanel(){
  const study=document.querySelector('.study-panel');
  if(!study)return;
  const p=document.createElement('section');p.className='ts-final-quality';
- const title=document.createElement('h3');title.textContent='📝 2学期期末｜紛らわしい選択肢で実戦練習';p.appendChild(title);
+ const title=document.createElement('h3');title.textContent='📝 MI実戦・1月模試に向けた練習';p.appendChild(title);
  const intro=document.createElement('p');
- intro.textContent='学校の発表範囲から6教科80問。歴史・地理は同時代／同地域の誤答を中心に見直しました。通常の基礎練習は残しています。各教科10問、4択で実施。';
+ intro.textContent='6教科128問。12/5追加：証明・面積比、英文読解、理科実験、史料、統計計算、文法。基礎練習は残しています。各教科10問。選ぶ前に紙に計算・英文・理由を書こう。';
  p.appendChild(intro);
  const grid=document.createElement('div');grid.className='ts-final-quality-grid';
  for(const cat of ['geography','history','science','math','english','japanese']){
