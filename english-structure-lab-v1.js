@@ -15,6 +15,16 @@ entry.appendChild(make('strong','🔤 英語のしくみ｜自分で書く文法
 entry.appendChild(make('p','11/16の英語の誤りから、主語・時制・動詞の役割を理解→英文を入力→解説で確認。4択だけに頼りません。'));
 const openButton=make('button','英文法トレーニングを開く','ts-grammar-primary');openButton.type='button';openButton.onclick=menu;
 entry.appendChild(openButton);
+function rolePracticeButton(label, back, backLabel) {
+ const b=make('button',label,'ts-grammar-secondary');b.type='button';
+ b.onclick=()=>{
+  if(root.TakumiSentenceRoles)root.TakumiSentenceRoles.open(back,backLabel);
+  else b.textContent='語順練習を読み込めませんでした。画面を再読み込みしてください。';
+ };
+ return b;
+}
+entry.appendChild(rolePracticeButton('語順と文の役割：並べ替え練習',backToHome,'← ホーム'));
+
 const anchor=home.querySelector('.ts-lesson-entry')||home.querySelector('.study-panel');
 if(anchor?.before)anchor.before(entry);else home.appendChild(entry);
 const state={topic:'skeleton',count:10,phase:'menu',session:0,index:0,set:[],correct:0,help:false,completed:false,answered:false,lastRecordId:null,missed:[],mode:'balanced'};
@@ -37,6 +47,8 @@ function menu(){
  title(screen,'英文のしくみ・文法ラボ',
   '「なぜ did になる？」「are の後が studying なのはなぜ？」を、解説→自分で作文→答え合わせの順に理解します。');
  const notice=make('p','入力式 '+bank.items.length+'問／通常の英語4択 '+bank.choices.length+'問。解答を表示してからの回答は自力正解として記録しません。','ts-grammar-info');screen.appendChild(notice);
+ if(root.TakumiSentenceRoles)screen.appendChild(rolePracticeButton('語順と文の役割：並べ替え練習',menu));
+
  screen.appendChild(make('h3','単元を選択'));
  const grid=make('div',null,'ts-grammar-grid');
  for(const [code,name] of Object.entries(label)){

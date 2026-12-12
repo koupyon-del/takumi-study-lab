@@ -133,9 +133,9 @@ for(const seed of catalog.slice(0,12)){
   'be動詞とing形が一まとまりになっているか確認する。',3);
 }
 const lectures=[
- {id:'skeleton',title:'1｜英文の骨組み：S・Vと「動詞2つ」の正体',steps:[
- ['何から読む？','She plays tennis.','S＝She（だれが）／V＝plays（どうする）／O＝tennis（何を）。文型の「SVOC」は全部の文に必要な記号ではなく、S・V・O・Cの役割を示す考え方。まずSとVを見つける。'],
- ['be動詞が中心の文','She is happy.','S＝She、V＝is、C＝happy。happyは「何をした？」ではなく「どんな状態？」。be動詞の文と、一般動詞の文を区別する。'],
+ {id:'skeleton',title:'1｜英文の骨組み：S（主語）・V（動詞）と「動詞2つ」の正体',steps:[
+ ['何から読む？','She plays tennis.','She は S（主語）＝だれが、plays は V（動詞）＝どうする、tennis は O（目的語）＝何を。どの英文にもすべての役割があるわけではない。まず S（主語）と V（動詞）を見つける。'],
+ ['be動詞が中心の文','She is happy.','She は S（主語）、is は V（動詞）、happy は C（補語）。happyは「何をした？」ではなく「どんな状態？」。be動詞の文と、一般動詞の文を区別する。'],
  ['「動詞が2個ある？」','She is studying English.','is studying が進行形の一まとまり。isはbe動詞で現在・主語との一致、studyingは動作の進行を表す。独立した一般動詞を2つただ並べているのではない。'],
  ['助動詞も同じ考え','She did not study yesterday.','did not study が否定の動詞表現。did が過去を担当し、study は原形。肯定文 She studied yesterday. と比べる。']
  ]},
@@ -161,7 +161,7 @@ const lectures=[
  ]},
  {id:'progress',title:'6｜現在進行形：be＋ingをセットで',steps:[
  ['現在の習慣との違い','They study English every day. / They are studying English now.','毎日の習慣は study。今している動作は are studying。時間の手がかりを見分ける。'],
- ['肯定文を作る','She is studying English now.','S＝She、Vのまとまり＝is studying。主語に合うbe動詞＋動詞ing形で、1つの動詞表現。'],
+ ['肯定文を作る','She is studying English now.','She は S（主語）、is studying は V（動詞）のまとまり。主語に合うbe動詞＋動詞ing形で、1つの動詞表現。'],
  ['疑問文を作る','Are they studying English now?','be動詞の are を主語の前に出す。× Are they study は ing が欠けている。'],
  ['典型的な誤り','He is plays tennis. → He is playing tennis.','is＋plays ではない。現在進行形の動作部分は playing。']
  ]},
