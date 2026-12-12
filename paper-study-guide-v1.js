@@ -142,6 +142,89 @@ function getDay(given){
  return {date,day:null,kind:'missing'};
 }
 function labelDate(date){const a=date.split('-');return a[0]+'年'+Number(a[1])+'月'+Number(a[2])+'日'}
+// Read the same enrolled day's instructions as the text navigator; never treat a preview as today's task.
+function narration(info){
+ if(info.kind!=='today'||!info.day)return [];
+ const {day}=info;
+ const taskLines=items=>items.map(t=>{
+  const name=t.subject||(t.cat?catNames[t.cat]||t.cat:'誤答の復習');
+  return [name,Number(t.minutes)>0?Number(t.minutes)+'分':'',t.summary].filter(Boolean).join('、')+'。';
+ });
+ const parts=[labelDate(info.date)+'、今日の紙課題の指示です。'];
+ if(day.paper.length)parts.push('紙教材。',...taskLines(day.paper));
+ if(day.app.length)parts.push('アプリ。',...taskLines(day.app));
+ if(day.selfStudy)parts.push(day.selfStudy);
+ if(day.notes)parts.push(day.notes);
+ if(!day.paper.length&&!day.app.length&&!day.selfStudy&&!day.notes)return [];
+ // Short speech chunks avoid truncation in some phone speech engines.
+ return parts.flatMap(text=>String(text).match(/[^。！？]+[。！？]?|[。！？]/g)||[])
+  .flatMap(text=>Array.from({length:Math.ceil(text.length/95)},(_,i)=>text.slice(i*95,(i+1)*95).trim())).filter(Boolean);
+}
+const listenLabel='今日の紙課題の指示を聞く';
+const noPlan='今日の紙課題は未登録です。ログインや学習方針の同期を確認してください。明日や過去の課題は読み上げません。';
+let playback=null;
+function finishPlayback(run,message,cancel=false){
+ if(playback!==run)return;
+ playback=null;
+ window.clearTimeout(run.timer);
+ if(cancel)try{run.speech.cancel()}catch(e){}
+ run.button.textContent=listenLabel;
+ run.status.textContent=message;
+}
+function addListenControls(root,{textLink=false}={}){
+ const panel=mk('div',null,'ts-paper-study-audio');
+ const button=mk('button',listenLabel,'ts-paper-study-home-button ts-paper-study-listen');button.type='button';
+ const status=mk('p',null,'ts-paper-study-audio-status');status.setAttribute('role','status');
+ panel.append(button,status);
+ let link;
+ if(textLink){
+  link=mk('button','文字で確認する','ts-paper-study-text-link');link.type='button';link.hidden=true;
+  link.onclick=open;panel.appendChild(link);
+ }
+ button.onclick=()=>{
+  if(link)link.hidden=false;
+  if(playback?.button===button){finishPlayback(playback,'読み上げを停止しました。',true);return}
+  if(playback)finishPlayback(playback,'読み上げを停止しました。',true);
+  const lines=narration(getDay());
+  if(!lines.length){status.textContent=noPlan;return}
+  const speech=window.speechSynthesis, Utterance=window.SpeechSynthesisUtterance;
+  const unavailable='この端末では日本語音声を再生できません。紙課題の指示は文字で確認できます。';
+  if(!speech||typeof speech.speak!=='function'||typeof Utterance!=='function'){
+   status.textContent=unavailable;return;
+  }
+  const run={speech,button,status,timer:null,utterance:null};
+  playback=run;button.textContent='読み上げを停止する';status.textContent='読み上げを準備しています。';
+  let voice;try{
+   const voices=speech.getVoices?.()||[];
+   voice=voices.find(v=>/^ja[-_]JP$/i.test(v.lang)&&v.localService)||
+      voices.find(v=>v.localService&&/^ja(?:[-_]|$)/i.test(v.lang))||
+      voices.find(v=>/^ja(?:[-_]|$)/i.test(v.lang));
+  }catch(e){}
+  function speakLine(index){
+   if(playback!==run)return;
+   if(index===lines.length){finishPlayback(run,'読み上げが終わりました。');return}
+   try{
+    const utterance=new Utterance(lines[index]);
+    run.utterance=utterance;
+    utterance.lang='ja-JP';if(voice)utterance.voice=voice;utterance.rate=.92;
+    utterance.onstart=()=>{if(playback!==run||run.utterance!==utterance)return;
+     window.clearTimeout(run.timer);status.textContent='読み上げ中です。';};
+    utterance.onend=()=>{if(playback!==run||run.utterance!==utterance)return;
+     window.clearTimeout(run.timer);speakLine(index+1);};
+    utterance.onerror=()=>{if(run.utterance===utterance)finishPlayback(run,unavailable,true);};
+    run.timer=window.setTimeout(()=>finishPlayback(run,unavailable,true),7000);
+    speech.speak(utterance);
+   }catch(e){finishPlayback(run,unavailable,true)}
+  }
+  try{
+   // The first request must stay in the tap's call stack on Android and Safari.
+   if(speech.speaking||speech.pending)speech.cancel();
+   if(speech.paused)speech.resume?.();
+   speakLine(0);
+  }catch(e){finishPlayback(run,unavailable,true)}
+ };
+ root.appendChild(panel);
+}
 function examReady(cat){return Boolean(window.TakumiExamQuality20261115?.start&&(data[cat]||[]).some(q=>q.examQuality==='mi2026-2nd-final'))}
 function renderToday(root,given){
  const info=getDay(given),day=info.day;
@@ -283,10 +366,12 @@ function results(query,root){
  for(const task of matchesList.slice(0,15))addTask(root,task);
 }
 function open(){
+ if(playback)finishPlayback(playback,'読み上げを停止しました。',true);
  screen.replaceChildren();
- const back=mk('button','← ホーム','back');back.type='button';back.onclick=()=>show('home');screen.appendChild(back);
+ const back=mk('button','← ホーム','back');back.type='button';back.onclick=()=>{if(playback)finishPlayback(playback,'読み上げを停止しました。',true);show('home');};screen.appendChild(back);
  screen.appendChild(mk('h2','📄 紙課題からアプリを開く'));
  screen.appendChild(mk('p','紙課題に書かれた「板書授業の講座名」と「4択問題の単元名」は別です。この画面からそれぞれの正しい場所へ進めます。','ts-paper-study-note'));
+ addListenControls(screen);
  renderToday(screen);
  const nextDate=tomorrow(tokyoDate());
  if(getDay(nextDate).date===nextDate && getDay(nextDate).day?.status==='material_ready'){
@@ -318,9 +403,10 @@ const summary=mk('p',null,'ts-paper-study-home-summary');entry.appendChild(summa
 function refresh(){const x=getDay();summary.textContent=(x.kind==='tomorrow'?'明日':'今日')+' '+labelDate(x.date)+'｜'+(x.day?'紙・学校教材 '+x.day.paper.reduce((n,t)=>n+(Number(t.minutes)||0),0)+'分／アプリ '+x.day.app.reduce((n,t)=>n+(Number(t.minutes)||0),0)+'分':'最新の指示を確認');}
 const action=mk('button','今日の紙課題の指示を開く','ts-paper-study-home-button');action.type='button';action.onclick=open;
 entry.appendChild(action);
+addListenControls(entry,{textLink:true});
 (home.querySelector('.top')||home.firstElementChild)?.after(entry);
 const css=mk('style');
-css.textContent='.ts-paper-study-entry{background:#eef4fb;border:1px solid #b9d0e4;padding:14px;margin:12px 0;border-radius:15px}.ts-paper-study-entry strong{font-size:16px}.ts-paper-study-entry p,.ts-paper-study-note{color:#405569;font-size:13px;line-height:1.6}.ts-paper-study-home-button,.ts-paper-study-action{width:100%;border:none;border-radius:10px;padding:11px 14px;margin-top:7px;background:#215a81;color:#fff;font-weight:700}.ts-paper-study-card{background:#fff;border:1px solid #e1e6ec;border-radius:12px;padding:13px;margin:9px 0}.ts-paper-study-card strong{font-size:14px;line-height:1.6}.ts-paper-study-card p{font-size:12px;color:#5a6570;margin:6px 0}.ts-paper-study-unavailable{background:#687681}.ts-paper-study-screen h3{font-size:16px;margin-top:20px}.ts-paper-study-search{display:block;width:100%;padding:12px;border:1px solid #c7d1d8;border-radius:10px;font-size:15px}.ts-paper-study-warning{color:#9e3d2e;font-size:13px}.ts-paper-study-manifest{background:#fff;border-radius:12px;margin-top:16px;padding:12px}.ts-paper-study-manifest-content{font-size:12px;line-height:1.7;overflow-wrap:anywhere}';
+css.textContent='.ts-paper-study-entry{background:#eef4fb;border:1px solid #b9d0e4;padding:14px;margin:12px 0;border-radius:15px}.ts-paper-study-entry strong{font-size:16px}.ts-paper-study-entry p,.ts-paper-study-note{color:#405569;font-size:13px;line-height:1.6}.ts-paper-study-home-button,.ts-paper-study-action{width:100%;border:none;border-radius:10px;padding:11px 14px;margin-top:7px;background:#215a81;color:#fff;font-weight:700}.ts-paper-study-audio-status:empty{display:none}.ts-paper-study-audio-status{margin:6px 0}.ts-paper-study-text-link{width:100%;border:1px solid #215a81;border-radius:10px;padding:10px;background:#fff;color:#215a81;font-weight:700}.ts-paper-study-text-link[hidden]{display:none}.ts-paper-study-card{background:#fff;border:1px solid #e1e6ec;border-radius:12px;padding:13px;margin:9px 0}.ts-paper-study-card strong{font-size:14px;line-height:1.6}.ts-paper-study-card p{font-size:12px;color:#5a6570;margin:6px 0}.ts-paper-study-unavailable{background:#687681}.ts-paper-study-screen h3{font-size:16px;margin-top:20px}.ts-paper-study-search{display:block;width:100%;padding:12px;border:1px solid #c7d1d8;border-radius:10px;font-size:15px}.ts-paper-study-warning{color:#9e3d2e;font-size:13px}.ts-paper-study-manifest{background:#fff;border-radius:12px;margin-top:16px;padding:12px}.ts-paper-study-manifest-content{font-size:12px;line-height:1.7;overflow-wrap:anywhere}';
 document.head.appendChild(css);
 refresh();
 window.addEventListener?.('focus',refresh);

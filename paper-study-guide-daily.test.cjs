@@ -7,7 +7,7 @@ class FakeElement{
    this.classList={add:c=>this.className+=' '+c};}
  appendChild(c){this.children.push(c);return c}
  append(...children){this.children.push(...children)}
- after(){}
+ after(node){this.inserted=node}
  querySelector(sel){return sel==='.top'?this:null}
  replaceChildren(...children){this.children=[...children]}
  setAttribute(k,v){this[k]=v}
@@ -64,3 +64,51 @@ context.window.TakumiStudyPolicy.effectivePlan=()=>null;
 assert.equal(guide.getDay('2026-11-19').day,null,'No stale historical fallback');
 assert.equal(guide.getDay('2026-11-16').day.status,'material_ready','Offline Nov16 fallback');
 console.log('PASS: dated paper tasks, tomorrow forecast, exam links, cloud daily plan, no stale 11/7 default');
+
+
+// Exercise the actual homepage button without requiring a system TTS engine.
+const liveDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+const nextDate=new Date(Date.parse(liveDate+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+const audioBtn=all(home.inserted).find(n=>n.textContent==='今日の紙課題の指示を聞く');
+const audioStatus=all(home.inserted).find(n=>n.role==='status');
+const textLink=all(home.inserted).find(n=>n.textContent==='文字で確認する');
+const day={paper:[{subject:'数学',minutes:20,summary:'式を立てる'}],
+ app:[{cat:'english',minutes:7,summary:'文法を復習する'}],selfStudy:'学校の提出物を確認。'};
+const synthLog=[];let cancels=0;
+class FakeUtterance{constructor(text){this.text=text}}
+const voices=[{lang:'en-US',localService:true},{lang:'ja-JP',localService:true}];
+Object.assign(context.window,{SpeechSynthesisUtterance:FakeUtterance,setTimeout,clearTimeout,speechSynthesis:{
+ getVoices:()=>voices,cancel(){cancels++},speak(utterance){synthLog.push(utterance)}
+}});
+assert.equal(textLink.hidden,true);
+context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[nextDate]:day}});
+audioBtn.onclick();
+assert.match(audioStatus.textContent,/未登録/);
+assert.equal(synthLog.length,0,'Never narrate the next day');
+assert.equal(textLink.hidden,false);
+context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[liveDate]:day}});
+audioBtn.onclick();
+assert.match(audioStatus.textContent,/準備/);
+assert.equal(synthLog[0].lang,'ja-JP');
+assert.equal(synthLog[0].voice,voices[1]);
+for(let i=0;synthLog.length>i;i++){
+ synthLog[i].onstart();assert.match(audioStatus.textContent,/読み上げ中/);
+ synthLog[i].onend();
+}
+assert.match(synthLog.map(x=>x.text).join(''),/数学、20分、式を立てる/);
+assert.match(synthLog.map(x=>x.text).join(''),/英語、7分、文法を復習する/);
+assert.match(audioStatus.textContent,/終わりました/);
+assert.equal(audioBtn.textContent,'今日の紙課題の指示を聞く');
+audioBtn.onclick();
+const stale=synthLog.at(-1);
+assert.equal(audioBtn.textContent,'読み上げを停止する');
+audioBtn.onclick();stale.onend();
+assert.equal(synthLog.at(-1),stale,'Stopped utterance cannot start a second chunk');
+assert.match(audioStatus.textContent,/停止しました/);
+audioBtn.onclick();synthLog.at(-1).onerror();
+assert.match(audioStatus.textContent,/文字で確認できます/);
+assert.equal(cancels,2);
+context.window.speechSynthesis=null;
+audioBtn.onclick();
+assert.match(audioStatus.textContent,/再生できません/);
+console.log('PASS: paper audio ready/start/end/stop; no-date and unavailable speech fallback');
