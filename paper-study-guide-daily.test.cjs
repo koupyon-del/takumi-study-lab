@@ -83,7 +83,7 @@ Object.assign(context.window,{SpeechSynthesisUtterance:FakeUtterance,setTimeout,
 assert.equal(textLink.hidden,true);
 context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[nextDate]:day}});
 audioBtn.onclick();
-assert.match(audioStatus.textContent,/未登録/);
+assert.match(audioStatus.textContent,/見つかりません/);
 assert.equal(synthLog.length,0,'Never narrate the next day');
 assert.equal(textLink.hidden,false);
 context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[liveDate]:day}});

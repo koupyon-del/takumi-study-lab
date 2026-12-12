@@ -150,7 +150,7 @@ function narration(info){
   const name=t.subject||(t.cat?catNames[t.cat]||t.cat:'誤答の復習');
   return [name,Number(t.minutes)>0?Number(t.minutes)+'分':'',t.summary].filter(Boolean).join('、')+'。';
  });
- const parts=[labelDate(info.date)+'、今日の紙課題の指示です。'];
+ const parts=[labelDate(info.date)+(day.status==='material_ready'?'、今日の紙課題の指示です。':'、今日の学習予定です。')];
  if(day.paper.length)parts.push('紙教材。',...taskLines(day.paper));
  if(day.app.length)parts.push('アプリ。',...taskLines(day.app));
  if(day.selfStudy)parts.push(day.selfStudy);
@@ -161,7 +161,7 @@ function narration(info){
   .flatMap(text=>Array.from({length:Math.ceil(text.length/95)},(_,i)=>text.slice(i*95,(i+1)*95).trim())).filter(Boolean);
 }
 const listenLabel='今日の紙課題の指示を聞く';
-const noPlan='今日の紙課題は未登録です。ログインや学習方針の同期を確認してください。明日や過去の課題は読み上げません。';
+const noPlan='今日の紙課題の指示が見つかりません。登録・同期されるとここから聞けます。明日や過去の課題は読み上げません。';
 let playback=null;
 function finishPlayback(run,message,cancel=false){
  if(playback!==run)return;
