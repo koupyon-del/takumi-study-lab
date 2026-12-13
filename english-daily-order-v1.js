@@ -1,0 +1,214 @@
+/* Daily bilingual word order. Practice is local and separate from quiz history. */
+(function(root){
+'use strict';
+const labels={S:'S（主語）',V:'V（動詞）',O:'O（目的語）',C:'C（補語）',M:'M（修飾語）'};
+const gloss={S:'誰・何について述べるか。',V:'何をするか、どんな状態かを述べる中心。',O:'動作の対象や相手。「何を」「誰に」。',C:'主語や目的語が何か、どんな状態かを説明する語句。',M:'時・場所・方法などを付け足す語句。'};
+// Japanese tiles correspond to the English roles; ja order is a model, not a claim of unique Japanese order.
+const rows=[
+['SVOM','I|ate|an apple|yesterday','私は|食べました|りんごを|昨日'],
+['SVC','Mia|is|a student','ミアは|です|生徒'],
+['SVM','Ken|runs|every morning','健は|走ります|毎朝'],
+['SVOM','My sister|reads|books|after dinner','姉は|読みます|本を|夕食のあとに'],
+['SVC','The soup|is|delicious','そのスープは|です|おいしい'],
+['SVOM','We|will visit|the museum|tomorrow','私たちは|訪ねるつもりです|その博物館を|明日'],
+['SVOO','Yui|gave|Ken|a book','由衣は|あげました|健に|本を'],
+['SVOC','The news|made|me|happy','その知らせは|しました|私を|うれしく'],
+['SVO','My brother|can cook|dinner','弟は|作れます|夕食を'],
+['SVOM','They|are playing|tennis|now','彼らは|しています|テニスを|今'],
+['SVOM','I|found|my keys|in the kitchen','私は|見つけました|鍵を|台所で'],
+['SVCM','Leo|was|busy|yesterday','レオは|でした|多忙|昨日'],
+['SVO','She|does not like|milk','彼女は|好きではありません|牛乳が'],
+['SVM','The birds|flew|over the lake','鳥たちは|飛びました|湖の上を'],
+['SVOO','Dad|told|us|a story','父は|聞かせました|私たちに|お話を'],
+['SVOC','We|named|the dog|Pochi','私たちは|名づけました|その犬を|ポチと'],
+['SVOM','Aya|practices|the piano|after school','彩は|練習します|ピアノを|放課後に'],
+['SVC','You|look|tired','あなたは|見えます|疲れているように'],
+['SVOM','Tom|did not watch|TV|last night','トムは|見ませんでした|テレビを|昨夜'],
+['SVOM','I|am making|a cake|now','私は|作っています|ケーキを|今'],
+['SVM','The baby|slept|for two hours','赤ちゃんは|眠りました|２時間'],
+['SVOM','My friend|will bring|a camera|tomorrow','友だちは|持ってくる予定です|カメラを|明日'],
+['SVOC','She|painted|the door|blue','彼女は|塗りました|そのドアを|青く'],
+['SVC','The room|became|quiet','部屋は|なりました|静かに'],
+['SVOO','The teacher|showed|us|a picture','先生は|見せました|私たちに|写真を'],
+['SVO','We|must finish|the work','私たちは|終えなければなりません|その作業を'],
+['SVM','Sara|walks|to school','サラは|歩きます|学校まで'],
+['SVOM','I|bought|a notebook|yesterday','私は|買いました|ノートを|昨日'],
+['SVCM','The students|were|quiet|this morning','生徒たちは|でした|静か|今朝'],
+['SVOM','Naomi|does not eat|breakfast|at home','ナオミは|食べません|朝食を|家で'],
+['SVOC','His words|made|her|sad','彼の言葉は|しました|彼女を|悲しく'],
+['SVOO','I|sent|Mia|a message','私は|送りました|ミアに|メッセージを'],
+['SVM','My parents|arrived|at noon','両親は|着きました|正午に'],
+['SVOM','The boys|are studying|English|now','少年たちは|勉強しています|英語を|今'],
+['SVO','I|can make|cookies','私は|作れます|クッキーを'],
+['SVC','My aunt|is|a doctor','おばは|です|医者'],
+['SVOM','She|washed|the dishes|after lunch','彼女は|洗いました|食器を|昼食のあとに'],
+['SVOC','This song|makes|me|sleepy','この歌は|します|私を|眠く'],
+['SVOO','Grandpa|gave|me|a pen','祖父は|くれました|私に|ペンを'],
+['SVOM','We|did not use|the computer|yesterday','私たちは|使いませんでした|そのコンピューターを|昨日'],
+['SVOM','My sister|opened|the window|this morning','姉は|開けました|窓を|今朝'],
+['SVC','The sky|became|dark','空は|なりました|暗く'],
+['SVOO','Our coach|gave|us|some advice','コーチは|くれました|私たちに|アドバイスを'],
+['SVOM','We|are cleaning|the classroom|now','私たちは|掃除しています|教室を|今'],
+['SVM','The train|stopped|at the station','その電車は|停まりました|駅で'],
+['SVOC','They|called|the cat|Tama','彼らは|呼びました|その猫を|タマと'],
+['SVOM','Ben|will read|the letter|tonight','ベンは|読むつもりです|その手紙を|今夜'],
+['SVCM','My brother|was|angry|yesterday','弟は|でした|不機嫌|昨日'],
+['SVO','I|did not find|the answer','私は|見つけられませんでした|答えを'],
+['SVM','Nana|laughed|at the party','奈々は|笑いました|パーティーで'],
+['SVOC','We|kept|the room|clean','私たちは|保ちました|その部屋を|きれいに'],
+['SVOO','My uncle|bought|me|a bag','おじは|買ってくれました|私に|かばんを'],
+['SVOM','She|can play|the guitar|at home','彼女は|弾けます|ギターを|家で'],
+['SVC','The test|was|a challenge','そのテストは|でした|難問'],
+['SVOM','I|am writing|a letter|now','私は|書いています|手紙を|今'],
+['SVOC','The joke|made|him|angry','その冗談は|しました|彼を|怒った状態に'],
+['SVOM','We|grow|tomatoes|in the garden','私たちは|育てます|トマトを|庭で'],
+['SVOO','Emma|showed|Dad|her notebook','エマは|見せました|父に|自分のノートを'],
+['SVM','He|swims|on Fridays','彼は|泳ぎます|金曜日に'],
+['SVOM','Lisa|did not finish|the book|last week','リサは|読み終えませんでした|その本を|先週'],
+['SVC','We|are|friends','私たちは|です|友だち'],
+['SVOC','The cold air|made|my hands|cold','冷たい空気は|しました|私の手を|冷たく'],
+['SVOM','She|wrote|her name|on the card','彼女は|書きました|自分の名前を|カードに'],
+['SVM','They|live|near the park','彼らは|住んでいます|公園の近くに'],
+['SVOO','Mom|made|us|lunch','母は|作ってくれました|私たちに|昼食を'],
+['SVOM','John|will clean|his room|tomorrow','ジョンは|掃除するつもりです|自分の部屋を|明日'],
+['SVOM','We|are watching|a movie|now','私たちは|見ています|映画を|今'],
+['SVC','Sam|became|a doctor','サムは|なりました|医者に'],
+['SVOC','They|painted|the wall|white','彼らは|塗りました|その壁を|白く'],
+['SVM','The dog|barked|at night','その犬は|ほえました|夜に'],
+['SVOO','She|lent|me|an umbrella','彼女は|貸してくれました|私に|傘を'],
+['SVO','They|do not need|a map','彼らは|必要としません|地図を'],
+['SVCM','Kate|was|happy|this morning','ケイトは|でした|ご機嫌|今朝'],
+['SVOM','Aki|read|a book|at the library','明は|読みました|本を|図書館で'],
+['SVM','Yui|waited|at the bus stop','由衣は|待ちました|バス停で'],
+['SVOC','This movie|made|us|sad','この映画は|しました|私たちを|悲しく'],
+['SVOO','Tom|taught|me|a song','トムは|教えてくれました|私に|歌を'],
+['SVOM','The children|can see|the mountain|from here','子どもたちは|見ることができます|その山を|ここから'],
+['SVC','The leaves|turned|red','葉は|なりました|赤く'],
+['SVOM','I|lost|my wallet|yesterday','私は|なくしました|財布を|昨日']
+];
+const count=20, key='takumi-daily-order-v1';
+function day(){
+ const parts=Object.fromEntries(new Intl.DateTimeFormat('en',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
+ return parts.year+'-'+parts.month+'-'+parts.day;
+}
+function deck(date){
+ const n=Math.floor(Date.parse(date+'T00:00:00Z')/86400000), blocks=rows.length/count;
+ const group=((n%blocks)+blocks)%blocks, cycle=Math.floor(n/blocks);
+ const offset=((cycle*7)%count+count)%count;
+ return Array.from({length:count},(_,i)=>{const ix=(offset+i*7)%count+group*count; const [code,en,ja]=rows[ix]; return {id:ix,code,en:en.split('|'),ja:ja.split('|'),forward:(i+cycle)%2===0};});
+}
+function model(q){
+ const indices=q.ja.map((_,i)=>i);
+ return [...indices.filter(i=>q.code[i]==='M'),...indices.filter(i=>!['M','V'].includes(q.code[i])),1];
+}
+function check(q,phase,order){
+ const indices=q.ja.map((_,i)=>i);
+ if(order.length!==indices.length || new Set(order).size!==indices.length) return false;
+ if(phase!=='ja') return indices.every((i,p)=>i===order[p]);
+ return order.at(-1)===1 && order.filter(i=>q.code[i]!=='M' && i!==1).join(',')===indices.filter(i=>q.code[i]!=='M' && i!==1).join(',');
+}
+function japanese(q){
+ return model(q).map(i=>q.ja[i]).join('')+'。';
+}
+function english(q){return q.en.join(' ')+'.';}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows};return;}
+const wrap=document.querySelector('.wrap');
+if(!wrap||typeof show!=='function')return;
+const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
+const screen=make('section',null,'screen ts-role-screen'); screen.id='ts-role-daily';wrap.append(screen);
+let state, batch, date, back, phase, placed, picked, dirty, note, reveal, q;
+function saved(d){
+ try{
+  const s=JSON.parse(root.localStorage.getItem(key)||'null');
+  if(s&&s.date===d&&Array.isArray(s.answers)&&s.answers.length<=count&&s.answers.every(x=>typeof x==='boolean'))return s;
+ }catch(_){}
+ return {date:d,answers:[]};
+}
+function button(text,fn,primary=false){
+ const b=make('button',text,primary?'ts-role-primary':'ts-role-secondary');b.type='button';b.onclick=fn;return b;
+}
+function h(text){screen.append(make('h3',text));}
+function p(text,cls){screen.append(make('p',text,cls));}
+function start(parent){
+ back=parent;date=day();state=saved(date);batch=deck(date);load();show(screen.id);
+}
+function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;render();}
+function load(){
+ dirty=false;
+ if(state.answers.length>=count){results();return;}
+ q=batch[state.answers.length];setPhase(q.forward?'bridge':'ja');
+}
+function rotateIndices(n,seed){
+ const a=Array.from({length:n},(_,i)=>i);for(let j=n-1;j>0;j--){const k=((seed*(j+3)+11*j)%997)%(j+1);[a[j],a[k]]=[a[k],a[j]];}
+ if(a.every((v,i)=>v===i))a.reverse();return a;
+}
+function shell(title){screen.replaceChildren(button('← 語順と文の役割',back),make('h2',title));}
+function saveAnswer(){
+ state.answers.push(!dirty);
+ try{root.localStorage.setItem(key,JSON.stringify(state));}catch(_){}
+ load();show(screen.id);
+}
+function announce(message){note=message;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});}
+function render(){
+ shell('毎日の語順ドリル');
+ p('今日の '+(state.answers.length+1)+'／'+count+'問　｜　'+(q.forward?'日本語 → 英語':'英語 → 日本語'),'ts-role-help');
+ if(q.forward){
+  p(japanese(q),'ts-role-prompt');
+  p(phase==='bridge'?'① 日本語の語句を英語の順に置こう。時・場所の語句は最後に。':'② 同じ文を英語にしよう。時・場所の語句は最後に。','ts-role-help');
+ }else{
+  p(english(q),'ts-role-prompt');screen.querySelector('.ts-role-prompt').lang='en';
+  p('英語の意味どおり、自然な日本語に。動作・状態を述べる語句は最後に。','ts-role-help');
+ }
+ if(reveal){
+  h('文の骨組み');
+  p(q.en.map((x,i)=>x+'［'+labels[q.code[i]]+'］').join(' ／ '),'ts-role-help');
+  p('和訳：'+japanese(q));
+  screen.append(button(state.answers.length+1===count?'今日の結果を見る':'次の問題へ',saveAnswer,true));
+ }else{
+  const pieces=phase==='en'?q.en:q.ja;
+  const pool=make('div',null,'ts-role-pool');
+  h('語句をタップして並べる');
+  for(const i of rotateIndices(pieces.length,q.id+1+(phase==='en'?47:0))){
+   if(placed.includes(i))continue;
+   const b=button(pieces[i],()=>{placed.push(i);render();});
+   if(phase==='en')b.lang='en';
+   b.dataset.tile=String(i);pool.append(b);
+  }
+  screen.append(pool);h('並べた順（タップで戻す）');
+  const list=make('div',null,'ts-role-pool');
+  for(const i of placed){
+   const b=button(pieces[i],()=>{placed=placed.filter(x=>x!==i);render();});
+   b.dataset.placed=String(i);if(phase==='en')b.lang='en';list.append(b);
+  }
+  screen.append(list);
+  if(phase==='bridge')p(q.code.split('').map(c=>labels[c]).join(' → '),'ts-role-help');
+  const roleIx=[...new Set(q.code)].map(c=>q.code.indexOf(c))[(state.answers.length+Math.floor(Date.parse(date+'T00:00:00Z')/86400000))%new Set(q.code).size];
+  if(phase!=='bridge'){
+   h('「'+pieces[roleIx]+'」の役割は？');
+   if(phase==='ja')p('対応する英語の語句の役割を選ぼう。','ts-role-help');
+   const options=make('div',null,'ts-role-pool ts-role-palette');
+   for(const [c,name] of Object.entries(labels)){
+    const b=button(name,()=>{picked=c;render();screen.querySelector('[data-role="'+c+'"]')?.focus({preventScroll:true});});b.dataset.role=c;b.setAttribute('aria-pressed',String(c===picked));options.append(b);
+   }
+   screen.append(options);
+  }
+  screen.append(button('答え合わせ',()=>{
+   if(placed.length!==pieces.length)return announce('まず、すべての語句を置こう。');
+   if(!check(q,phase,placed)){dirty=true;return announce(phase==='ja'?'日本語で声に出し、動作や状態を述べる語句の位置を見直そう。':'誰が・どうする、の順と、「何を」「いつ」の位置を見直そう。');}
+   if(phase==='bridge'){setPhase('en');show(screen.id);return;}
+   if(!picked)return announce('語順は合っています。語句の役割も選ぼう。');
+   if(picked!==q.code[roleIx]){dirty=true;return announce('語順は合っています。役割のヒント：'+gloss[q.code[roleIx]]);}
+   note='語順も役割も正解。';reveal=true;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});
+  },true));
+  screen.append(button('見本を見て次へ',()=>{dirty=true;note='答えを確認し、次の文で試そう。';reveal=true;render();}));
+ }
+ const status=make('p',note,'ts-role-status');status.setAttribute('role','status');status.tabIndex=-1;screen.append(status);
+}
+function results(){
+ shell('今日の語順ドリル完了');
+ p('20問に取り組みました。最初から自力でできたのは '+state.answers.filter(Boolean).length+'／20問。');
+ p('明日は別の20文。今日もう一度練習すると、この端末の今日の結果はやり直し後のものになります。','ts-role-help');
+ screen.append(button('今日の20問をもう一度',()=>{state.answers=[];try{root.localStorage.removeItem(key);}catch(_){}load();show(screen.id);}));
+}
+root.TakumiDailyOrder={start,progress:()=>saved(day()).answers.length};
+})(typeof window==='undefined'?globalThis:window);
