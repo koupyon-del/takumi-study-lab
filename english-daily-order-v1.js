@@ -1,4 +1,4 @@
-/* Daily bilingual word order. Practice is local and separate from quiz history. */
+/* Daily bilingual word order. Private cloud reporting; still separate from quiz history. */
 (function(root){
 'use strict';
 const labels={S:'S（主語）',V:'V（動詞）',O:'O（目的語）',C:'C（補語）',M:'M（修飾語）'};
@@ -111,18 +111,131 @@ function japanese(q){
  return model(q).map(i=>q.ja[i]).join('')+'。';
 }
 function english(q){return q.en.join(' ')+'.';}
-if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows};return;}
+function validRun(s){
+ return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && Number.isFinite(Date.parse(s.date+'T00:00:00Z'))
+   && Array.isArray(s.answers) && s.answers.length<=count && s.answers.every(x=>typeof x==='boolean');
+}
+function pendingRows(run,uid){
+ if(!validRun(run)||!uid||run.owner!==uid)return [];
+ const items=deck(run.date);
+ const synced=Number.isInteger(run.synced)?Math.max(0,run.synced):0;
+ return run.answers.slice(synced).map((result,i)=>({
+  user_id:uid,study_date:run.date,run_id:run.id,question_no:synced+i+1,
+  bank_item:items[synced+i].id,bank_revision:run.revision,independent_correct:result
+ }));
+}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,validRun,pendingRows};return;}
 const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const screen=make('section',null,'screen ts-role-screen'); screen.id='ts-role-daily';wrap.append(screen);
 let state, batch, date, back, backLabel, phase, placed, picked, dirty, note, reveal, q;
-function saved(d){
+const runPrefix=key+':run:', activePrefix=key+':active:', migratedKey=key+':legacy-copied';
+const currentRevision='20261213q14';
+let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer;
+const client=typeof sb!=='undefined'?sb:null;
+function get(k){try{return root.localStorage.getItem(k);}catch(_){return null;}}
+function put(k,v){try{root.localStorage.setItem(k,v);return true;}catch(_){return false;}}
+function json(value){try{return JSON.parse(value);}catch(_){return null;}}
+function legacy(){
+ const old=json(get(key));
+ if(validRun(old)&&old.answers.length&&!get(migratedKey))return old;
+ return null;
+}
+function getRun(id){
+ if(!id)return null;
+ const found=json(get(runPrefix+id));
+ return found?.id===id&&validRun(found)?found:null;
+}
+function saveRun(run){
+ const old=getRun(run.id);
+ if(old){
+  const earlier=old.answers.length>run.answers.length?old.answers:run.answers;
+  run={...run,answers:earlier,owner:old.owner||run.owner,synced:Math.max(old.synced||0,run.synced||0)};
+ }
+ return put(runPrefix+run.id,JSON.stringify(run));
+}
+function allRuns(){
+ const found=[];
  try{
-  const s=JSON.parse(root.localStorage.getItem(key)||'null');
-  if(s&&s.date===d&&Array.isArray(s.answers)&&s.answers.length<=count&&s.answers.every(x=>typeof x==='boolean'))return s;
+  for(let i=0;i<root.localStorage.length;i++){
+   const k=root.localStorage.key(i);
+   if(k?.startsWith(runPrefix)){
+    const run=getRun(k.slice(runPrefix.length));
+    if(run?.answers.length)found.push(run);
+   }
+  }
  }catch(_){}
- return {date:d,answers:[]};
+ return found;
+}
+function makeRun(d,answers=[],revision=currentRevision){
+ const id=root.crypto.randomUUID();
+ return {date:d,answers,id,revision,owner,synced:0};
+}
+function importLegacy(){
+ const old=legacy();
+ if(!old)return null;
+ const run=makeRun(old.date,old.answers.slice(),'legacy-v1');
+ if(saveRun(run)){
+  put(migratedKey,run.id);
+  if(!get(activePrefix+run.date))put(activePrefix+run.date,run.id);
+ }
+ return run;
+}
+function saved(d){
+ const current=getRun(get(activePrefix+d));
+ if(current&&(!authKnown||!current.owner||current.owner===owner))return current;
+ const old=legacy();
+ if(old?.date===d)return importLegacy()||makeRun(d);
+ return makeRun(d);
+}
+function paintSync(message){
+ lastSync=message;
+ for(const el of document.querySelectorAll('[data-daily-order-sync]'))el.textContent=message;
+}
+async function sync(){
+ if(!client)return;
+ if(flight){rerun=true;return;}
+ flight=true;
+ try{
+  const {data,error}=await client.auth.getSession();
+  if(error)throw error;
+  owner=data?.session?.user?.id||null;authKnown=true;
+  if(!owner){paintSync('語順ドリル：未ログイン。この端末に保存');return;}
+  const uid=owner;
+  importLegacy();
+  // Include the visible run if localStorage is full or unavailable.
+  const map=new Map(allRuns().map(run=>[run.id,run]));
+  if(state?.answers.length&&!map.has(state.id))map.set(state.id,state);
+  for(const run of map.values()){
+   if(run.owner&&run.owner!==uid)continue;
+   if(!run.owner){run.owner=uid;saveRun(run);if(state?.id===run.id)state.owner=uid;}
+   const batch=pendingRows(run,uid);
+   if(!batch.length)continue;
+   paintSync('語順ドリル：クラウドに保存中…');
+   const {error:failure}=await client.from('daily_order_answers').upsert(batch,{
+    onConflict:'user_id,study_date,run_id,question_no',ignoreDuplicates:true
+   });
+   if(failure)throw failure;
+   run.synced=run.answers.length;
+   saveRun(run);
+   if(state?.id===run.id)state.synced=Math.max(state.synced||0,run.synced);
+  }
+  clearTimeout(retryTimer);
+  paintSync('語順ドリル：クラウド同期済み');
+ }catch(_){
+  paintSync('語順ドリル：同期保留。接続が戻ると再試行します');
+  clearTimeout(retryTimer);
+  retryTimer=setTimeout(sync,15000);
+ }finally{
+  flight=false;
+  if(rerun){rerun=false;void sync();}
+ }
+}
+function syncLine(){
+ const el=make('p',lastSync,'ts-role-help');
+ el.dataset.dailyOrderSync='';
+ return el;
 }
 function button(text,fn,primary=false){
  const b=make('button',text,primary?'ts-role-primary':'ts-role-secondary');b.type='button';b.onclick=fn;return b;
@@ -130,7 +243,7 @@ function button(text,fn,primary=false){
 function h(text){screen.append(make('h3',text));}
 function p(text,cls){screen.append(make('p',text,cls));}
 function start(parent,label='← 語順と文の役割'){
- back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date);load();show(screen.id);
+ back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date);load();show(screen.id);void sync();
 }
 function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;render();}
 function load(){
@@ -145,8 +258,9 @@ function rotateIndices(n,seed){
 function shell(title){screen.replaceChildren(button(backLabel,back),make('h2',title));}
 function saveAnswer(){
  state.answers.push(!dirty);
- try{root.localStorage.setItem(key,JSON.stringify(state));}catch(_){}
- load();show(screen.id);
+ saveRun(state);
+ put(activePrefix+state.date,state.id);
+ load();show(screen.id);void sync();
 }
 function announce(message){note=message;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});}
 function render(){
@@ -208,8 +322,10 @@ function render(){
 function results(){
  shell('今日の語順ドリル完了');
  p('20問に取り組みました。最初から自力でできたのは '+state.answers.filter(Boolean).length+'／20問。');
- p('明日は別の20文。今日もう一度練習すると、この端末の今日の結果はやり直し後のものになります。','ts-role-help');
- screen.append(button('今日の20問をもう一度',()=>{state.answers=[];try{root.localStorage.removeItem(key);}catch(_){}load();show(screen.id);}));
+ p('明日は別の20問。もう一度練習しても、今回の結果は残ります。','ts-role-help');
+ screen.append(syncLine(),button('今日の20問をもう一度',()=>{
+  state=makeRun(date);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);
+ }));
 }
 function mountHomeShortcut(){
  const home=document.getElementById('home'), header=home?.querySelector('.top');
@@ -222,13 +338,23 @@ function mountHomeShortcut(){
  const details=make('p','途中なら、次は続きから開きます。','ts-daily-order-home-details');
  const open=button('今日のドリルを開く',()=>start(()=>{show('home');open.focus({preventScroll:true});},'← ホーム'));
  open.className='ts-daily-order-home-open';
- info.append(tag,title,details);section.append(info,open);
+ info.append(tag,title,details,syncLine());section.append(info,open);
  // The paper navigator mounts first. Insert before it without duplicating its entry point.
  header.after(section);
  const css=make('style');
  css.textContent='.ts-daily-order-home{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;margin:12px 0;background:#fff1cb;color:#35200e;border:2px solid #ba781a;border-radius:15px}.ts-daily-order-home-info{min-width:0}.ts-daily-order-home h2{font-size:19px;line-height:1.35;margin:1px 0 2px}.ts-daily-order-home p{margin:0;line-height:1.55}.ts-daily-order-home-meta{font-size:12px;font-weight:800;color:#693d10}.ts-daily-order-home-details{font-size:12px;color:#5a3d22}.ts-daily-order-home-open{min-height:44px;padding:8px 14px;border:1px solid #67390f;border-radius:10px;background:#67390f;color:#fff;font-weight:750;cursor:pointer}.ts-daily-order-home-open:hover{background:#512c0a}.ts-daily-order-home-open:focus-visible{outline:2px solid #241207;outline-offset:3px}@media(max-width:520px){.ts-daily-order-home-open{width:100%}}';
  document.head.append(css);
 }
-root.TakumiDailyOrder={start,progress:()=>saved(day()).answers.length};
+root.TakumiDailyOrder={start,progress:()=>saved(day()).answers.length,sync};
 mountHomeShortcut();
+if(client){
+ client.auth.onAuthStateChange((_event,session)=>{
+  owner=session?.user?.id||null;authKnown=true;
+  setTimeout(sync,0);
+ });
+ root.addEventListener('online',sync);
+ root.addEventListener('focus',sync);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)void sync();});
+ void sync();
+}
 })(typeof window==='undefined'?globalThis:window);
