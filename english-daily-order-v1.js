@@ -16,7 +16,7 @@ const rows=[
 ['SVO','My brother|can cook|dinner','弟は|作れます|夕食を'],
 ['SVOM','They|are playing|tennis|now','彼らは|しています|テニスを|今'],
 ['SVOM','I|found|my keys|in the kitchen','私は|見つけました|鍵を|台所で'],
-['SVCM','Leo|was|busy|yesterday','レオは|でした|多忙|昨日'],
+['SVCM','Leo|was|a student|last year','レオは|でした|生徒|去年'],
 ['SVO','She|does not like|milk','彼女は|好きではありません|牛乳が'],
 ['SVM','The birds|flew|over the lake','鳥たちは|飛びました|湖の上を'],
 ['SVOO','Dad|told|us|a story','父は|聞かせました|私たちに|お話を'],
@@ -184,8 +184,8 @@ function render(){
   if(phase==='bridge')p(q.code.split('').map(c=>labels[c]).join(' → '),'ts-role-help');
   const roleIx=[...new Set(q.code)].map(c=>q.code.indexOf(c))[(state.answers.length+Math.floor(Date.parse(date+'T00:00:00Z')/86400000))%new Set(q.code).size];
   if(phase!=='bridge'){
-   h('「'+pieces[roleIx]+'」の役割は？');
-   if(phase==='ja')p('対応する英語の語句の役割を選ぼう。','ts-role-help');
+   h('英文の「'+q.en[roleIx]+'」の役割は？');
+   if(phase==='ja')p('日本語を並べたら、上の英文に戻って役割を選ぼう。','ts-role-help');
    const options=make('div',null,'ts-role-pool ts-role-palette');
    for(const [c,name] of Object.entries(labels)){
     const b=button(name,()=>{picked=c;render();screen.querySelector('[data-role="'+c+'"]')?.focus({preventScroll:true});});b.dataset.role=c;b.setAttribute('aria-pressed',String(c===picked));options.append(b);
@@ -194,13 +194,14 @@ function render(){
   }
   screen.append(button('答え合わせ',()=>{
    if(placed.length!==pieces.length)return announce('まず、すべての語句を置こう。');
-   if(!check(q,phase,placed)){dirty=true;return announce(phase==='ja'?'日本語で声に出し、動作や状態を述べる語句の位置を見直そう。':'誰が・どうする、の順と、「何を」「いつ」の位置を見直そう。');}
+   if(!check(q,phase,placed)){dirty=true;return announce(phase==='ja'?'まず主語を見つけ、何をしたか・どんな状態だったかを表す語を文末に。時の語句は文末の語より前に置こう。':'誰が・どうする、の順と、「何を」「いつ」の位置を見直そう。');}
    if(phase==='bridge'){setPhase('en');show(screen.id);return;}
    if(!picked)return announce('語順は合っています。語句の役割も選ぼう。');
    if(picked!==q.code[roleIx]){dirty=true;return announce('語順は合っています。役割のヒント：'+gloss[q.code[roleIx]]);}
    note='語順も役割も正解。';reveal=true;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});
   },true));
-  screen.append(button('見本を見て次へ',()=>{dirty=true;note='答えを確認し、次の文で試そう。';reveal=true;render();}));
+  screen.append(button('見本を見る',()=>{dirty=true;note='答えを確認し、次の文で試そう。';reveal=true;render();screen.querySelector('h3')?.scrollIntoView?.({block:'start'});}));
+  screen.append(button('この問題を飛ばす（次へ）',()=>{dirty=true;saveAnswer();}));
  }
  const status=make('p',note,'ts-role-status');status.setAttribute('role','status');status.tabIndex=-1;screen.append(status);
 }

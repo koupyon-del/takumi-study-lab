@@ -28,3 +28,9 @@ for(const batch of days){
  }
 }
 console.log('80 unique sentences; daily rotations and both directions OK');
+
+const today14=days[0][13];
+assert.equal(today14.forward,false);
+assert.equal(today14.en.join(' '),'Leo was a student last year');
+assert.deepEqual(today14.ja,['レオは','でした','生徒','去年']);
+for (const order of [[3,0,2,1],[0,3,2,1]])assert.ok(check(today14,'ja',order),'Either natural Japanese time position is accepted');

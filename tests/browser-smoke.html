@@ -19,7 +19,7 @@ document.getElementById('app').addEventListener('load',()=>{
   cta.click();
   const drill=d.querySelector('#ts-role-daily.active');
   if(!drill?.textContent.includes('1／20問'))throw Error('home button does not start daily drill');
-  [...drill.querySelectorAll('button')].find(b=>b.textContent==='見本を見て次へ').click();
+  [...drill.querySelectorAll('button')].find(b=>b.textContent==='見本を見る').click();
   [...drill.querySelectorAll('button')].find(b=>b.textContent==='次の問題へ').click();
   const back=[...drill.querySelectorAll('button')].find(b=>b.textContent==='← ホーム');
   if(!back)throw Error('daily drill cannot return directly to home');
