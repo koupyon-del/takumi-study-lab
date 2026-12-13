@@ -366,7 +366,15 @@ function drawCards(){
  const order=['math','english','japanese','science','history','geography','waka'];
  for(const cat of order){
   const eligible=countEligible(cat),b=document.createElement('button');
-  b.className='card';b.disabled=!eligible;
+  b.className='card';
+  if(cat==='english'&&window.TakumiSentenceRoles){
+   b.onclick=()=>window.TakumiSentenceRoles.open(()=>show('home'),'← ホーム');
+   const title=document.createElement('b');title.textContent=icons[cat]+' '+labels[cat];
+   const description=document.createElement('span');
+   description.textContent='まず語順と文の役割を練習。従来の4択は「ほかの英語教材」から。';
+   b.append(title,description);cards.appendChild(b);continue;
+  }
+  b.disabled=!eligible;
   b.onclick=()=>start(cat);
   const currentMode=cfg().mode;
   let unavailable='';

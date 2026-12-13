@@ -68,6 +68,22 @@
         '今していることを述べるので、「be動詞＋〜ing」を選びます。', 'are studying が動詞のまとまり。are と study の原形をそのまま並べると、進行中の動作を述べる形になりません。')
     ]}
   ];
+  if(Array.isArray(root.TakumiSentenceRoleExpansion))stages.push(...root.TakumiSentenceRoleExpansion);
+  const progressKey='takumiStudyLab.sentenceRolesCleared.v1';
+  const stageKey=stage=>stage.items[0].id;
+  const sessionCleared=new Set();
+  function cleared(){
+    const done=new Set(sessionCleared);
+    try{const marks=JSON.parse(root.localStorage?.getItem(progressKey)||'[]');
+      if(Array.isArray(marks))for(const id of marks)if(typeof id==='string')done.add(id);
+    }catch(e){}
+    return done;
+  }
+  function rememberClear(stage){
+    sessionCleared.add(stageKey(stage));
+    const done=cleared();
+    try{root.localStorage?.setItem(progressKey,JSON.stringify([...done]));}catch(e){}
+  }
   // A role cue describes the question to ask, without supplying the full solution.
   const cue = {
     S: '「誰・何の話か」を示すか見よう。',
@@ -119,11 +135,21 @@
   function open(back, backLabel) {
     if (typeof back === 'function') {parentMenu = back;parentMenuLabel=backLabel||'← 英文法メニュー';}
     shell('語順と文の役割', parentMenuLabel, () => parentMenu());
-    screen.appendChild(make('p','例題を読んでから、語句をタップして並べ、自分で役割を付けよう。3〜5問ずつ区切れます。'));
+    const done=cleared(), nextIndex=stages.findIndex(stage=>!done.has(stageKey(stage)));
+    const count=stages.reduce((sum,stage)=>sum+stage.items.length,0);
+    screen.appendChild(make('p','英語のアプリ学習はここから。語順を作り、日本語付きの役割を付けます。1回は1セット、3〜5問。'));
+    const clearedCount=stages.filter(stage=>done.has(stageKey(stage))).length;
+    screen.appendChild(make('p','全'+count+'問／'+stages.length+'セット。全問できたセット（解き直し含む）：'+clearedCount+'／'+stages.length,'ts-role-help'));
+    const recommended=nextIndex<0?0:nextIndex;
+    screen.appendChild(action((nextIndex<0?'復習を始める':clearedCount?'続きから':'まずここから')+'：'+stages[recommended].title,()=>start(recommended),'ts-role-primary'));
+    const help=make('details',null,'ts-role-reference');
+    help.appendChild(make('summary','S（主語）〜 M（修飾語）の意味と例題を見る'));
+    if(clearedCount===0)help.open=true;
+    screen.appendChild(help);
     const terms = make('dl', null, 'ts-role-terms');
     for (const [label, desc] of Object.values(roles)) terms.append(make('dt',label),make('dd',desc));
-    screen.appendChild(terms);
-    screen.append(
+    help.appendChild(terms);
+    help.append(
       card('例題｜日本語で考えて、英語にする',
         '自然な日本語：私は［昨日］りんごを食べました。\n英語の順：私は［S（主語）］／食べました［V（動詞）］／りんごを［O（目的語）］／昨日［M（修飾語）］。\n英語：I［S（主語）］／ate［V（動詞）］／an apple［O（目的語）］／yesterday［M（修飾語）］.\nこの日本語の並べ替えは英語順を見えるようにする練習です。自然な日本語の語順を間違いとするものではありません。時の語句を文頭に置ける英文もありますが、この練習では最後に置きます。'),
       card('O（目的語）と C（補語）を分ける',
@@ -132,11 +158,17 @@
         'am playing や can play はまとめて V（動詞）。I want to play. は want［V（動詞）］が文を述べる中心で、to play は「何をしたいか」を補います。I read and she writes. には I［S（主語）］／read［V（動詞）］と she［S（主語）］／writes［V（動詞）］の二つの節があります。「動詞に見える語が二つ＝間違い」ではありません。')
     );
     const grid=make('div',null,'ts-role-stages');
+    grid.appendChild(make('h3','練習セットを選ぶ'));
     stages.forEach((s,i) => {
-      const b=action(s.title+'（'+s.items.length+'問）',()=>start(i),i===0?'ts-role-primary':'ts-role-secondary');
+      const b=action((done.has(stageKey(s))?'✓ ':'')+s.title+'（'+s.items.length+'問）',()=>start(i),i===0?'ts-role-primary':'ts-role-secondary');
       b.appendChild(make('small',s.note));grid.appendChild(b);
     });
-    screen.append(grid, make('p','ここでの結果は、この練習の中だけに表示します。通常クイズの正答率には加えません。','ts-role-help'));
+    screen.append(grid, make('p','進んだセットはこの端末に保存します。通常クイズの記録や正答率には加えません。','ts-role-help'));
+    const other=make('details',null,'ts-role-reference');
+    other.appendChild(make('summary','ほかの英語教材'));
+    if(root.TakumiEnglishStructureLab?.menu)other.appendChild(action('自分で書く英文法トレーニング',()=>root.TakumiEnglishStructureLab.menu()));
+    if(typeof startEnglishQuiz==='function')other.appendChild(action('従来の英語4択を開く',()=>startEnglishQuiz()));
+    screen.appendChild(other);
     show(screen.id);
   }
   function start(index) {
@@ -148,6 +180,11 @@
   function liveFocus(selector) {screen.querySelector(selector)?.focus({preventScroll:true});}
   function change(fn, selector) {
     return () => {fn();render(false);if(selector)liveFocus(selector);};
+  }
+  function roleSuffix(q,p,index){
+    if(p.roleNote)return '：'+p.roleNote;
+    if((q.id==='en-give'||q.id==='mix-jp')&&p.key==='O')return index===2?'：相手':'：物';
+    return '';
   }
   function render(scrolling) {
     const stage=stages[stageIndex], q=stage.items[questionIndex];
@@ -166,7 +203,7 @@
     const list=make('ol',null,'ts-role-order');
     for (const [pos,index] of order.entries()) {
       const p=q.parts[index], li=make('li');
-      const suffix=solved&&(q.id==='en-give'||q.id==='mix-jp')&&p.key==='O'?(index===2?'：相手':'：物'):'';
+      const suffix=solved?roleSuffix(q,p,index):'';
       const b=action('',change(()=>{selected=index;},'[data-part="'+index+'"]'));
       b.append(make('span',p.text,'ts-role-piece'),make('span',tags[index]?role(tags[index])+suffix:'役割を選ぶ','ts-role-pick'));
       if(q.mode!=='ja') b.firstChild.lang='en';
@@ -196,8 +233,7 @@
     if (solved||showModel){
       const model=q.answer.map((index)=>{
         const p=q.parts[index];
-        let name=role(p.key);
-        if ((q.id==='en-give'||q.id==='mix-jp')&&p.key==='O') name+=index===2?'：相手':'：物';
+        const name=role(p.key)+roleSuffix(q,p,index);
         return p.text+'［'+name+'］';
       }).join('／');
       screen.appendChild(card(solved?'答えと理由':'見本を使った解き直し',model+'\n'+q.why));
@@ -223,6 +259,7 @@
   function next() {
     if (++questionIndex<stages[stageIndex].items.length) {setup();return;}
     const stage=stages[stageIndex];
+    if(solvedCount===stage.items.length)rememberClear(stage);
     shell(stage.title+'｜結果','← 例題・ステップ選択',()=>open());
     screen.appendChild(card('このセットの結果','最初の判定で自力正解：'+first+'／'+stage.items.length+'問。\n直して正解したものを含む：'+solvedCount+'／'+stage.items.length+'問。'));
     if(stageIndex+1<stages.length)screen.appendChild(action('次のステップへ',()=>start(stageIndex+1),'ts-role-primary'));
@@ -245,6 +282,7 @@
     .ts-role-card{background:#fff;border:1px solid #cbdce7;padding:10px 12px;border-radius:10px;margin:10px 0}
     .ts-role-card h3{margin:0 0 5px}.ts-role-card p{white-space:pre-line;margin:0}
     .ts-role-stages{display:grid;gap:8px;margin-top:16px}.ts-role-stages button{text-align:left;margin:0}
+    .ts-role-reference{margin:10px 0;padding:8px 10px;border:1px solid #cbdce7;border-radius:10px}.ts-role-reference summary{cursor:pointer;font-weight:750}.ts-role-reference button{width:100%;margin-top:8px}
     .ts-role-stages small{display:block;font-size:12px;font-weight:500}
     .ts-role-pool{display:flex;gap:6px;flex-wrap:wrap}.ts-role-palette button{flex:1 1 auto}
     .ts-role-order{padding-left:25px;margin:0 0 8px}.ts-role-order li{padding:2px 0}
@@ -254,4 +292,5 @@
     .ts-role-status:not(:empty){margin:10px 0;background:#f9f1dc;color:#4d3812;padding:10px;border-radius:9px}`;
   document.head.appendChild(style);
   root.TakumiSentenceRoles={open, assess, stages, roles};
+  root.TakumiCurriculum?.drawCards?.();
 })(window);
