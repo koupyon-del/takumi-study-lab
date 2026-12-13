@@ -116,7 +116,7 @@ const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const screen=make('section',null,'screen ts-role-screen'); screen.id='ts-role-daily';wrap.append(screen);
-let state, batch, date, back, phase, placed, picked, dirty, note, reveal, q;
+let state, batch, date, back, backLabel, phase, placed, picked, dirty, note, reveal, q;
 function saved(d){
  try{
   const s=JSON.parse(root.localStorage.getItem(key)||'null');
@@ -129,8 +129,8 @@ function button(text,fn,primary=false){
 }
 function h(text){screen.append(make('h3',text));}
 function p(text,cls){screen.append(make('p',text,cls));}
-function start(parent){
- back=parent;date=day();state=saved(date);batch=deck(date);load();show(screen.id);
+function start(parent,label='← 語順と文の役割'){
+ back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date);load();show(screen.id);
 }
 function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;render();}
 function load(){
@@ -142,7 +142,7 @@ function rotateIndices(n,seed){
  const a=Array.from({length:n},(_,i)=>i);for(let j=n-1;j>0;j--){const k=((seed*(j+3)+11*j)%997)%(j+1);[a[j],a[k]]=[a[k],a[j]];}
  if(a.every((v,i)=>v===i))a.reverse();return a;
 }
-function shell(title){screen.replaceChildren(button('← 語順と文の役割',back),make('h2',title));}
+function shell(title){screen.replaceChildren(button(backLabel,back),make('h2',title));}
 function saveAnswer(){
  state.answers.push(!dirty);
  try{root.localStorage.setItem(key,JSON.stringify(state));}catch(_){}
@@ -210,5 +210,24 @@ function results(){
  p('明日は別の20文。今日もう一度練習すると、この端末の今日の結果はやり直し後のものになります。','ts-role-help');
  screen.append(button('今日の20問をもう一度',()=>{state.answers=[];try{root.localStorage.removeItem(key);}catch(_){}load();show(screen.id);}));
 }
+function mountHomeShortcut(){
+ const home=document.getElementById('home'), header=home?.querySelector('.top');
+ if(!header||document.getElementById('ts-daily-order-home'))return;
+ const section=make('section',null,'ts-daily-order-home');
+ section.id='ts-daily-order-home';section.setAttribute('aria-labelledby','ts-daily-order-home-title');
+ const info=make('div',null,'ts-daily-order-home-info');
+ const tag=make('p','英語文法・20問','ts-daily-order-home-meta');
+ const title=make('h2','毎日の語順ドリル');title.id='ts-daily-order-home-title';
+ const details=make('p','途中なら、次は続きから開きます。','ts-daily-order-home-details');
+ const open=button('今日のドリルを開く',()=>start(()=>{show('home');open.focus({preventScroll:true});},'← ホーム'));
+ open.className='ts-daily-order-home-open';
+ info.append(tag,title,details);section.append(info,open);
+ // The paper navigator mounts first. Insert before it without duplicating its entry point.
+ header.after(section);
+ const css=make('style');
+ css.textContent='.ts-daily-order-home{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;margin:12px 0;background:#fff1cb;color:#35200e;border:2px solid #ba781a;border-radius:15px}.ts-daily-order-home-info{min-width:0}.ts-daily-order-home h2{font-size:19px;line-height:1.35;margin:1px 0 2px}.ts-daily-order-home p{margin:0;line-height:1.55}.ts-daily-order-home-meta{font-size:12px;font-weight:800;color:#693d10}.ts-daily-order-home-details{font-size:12px;color:#5a3d22}.ts-daily-order-home-open{min-height:44px;padding:8px 14px;border:1px solid #67390f;border-radius:10px;background:#67390f;color:#fff;font-weight:750;cursor:pointer}.ts-daily-order-home-open:hover{background:#512c0a}.ts-daily-order-home-open:focus-visible{outline:2px solid #241207;outline-offset:3px}@media(max-width:520px){.ts-daily-order-home-open{width:100%}}';
+ document.head.append(css);
+}
 root.TakumiDailyOrder={start,progress:()=>saved(day()).answers.length};
+mountHomeShortcut();
 })(typeof window==='undefined'?globalThis:window);
