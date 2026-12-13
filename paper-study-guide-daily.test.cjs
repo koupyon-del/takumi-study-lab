@@ -66,12 +66,18 @@ assert.equal(guide.getDay('2026-11-16').day.status,'material_ready','Offline Nov
 console.log('PASS: dated paper tasks, tomorrow forecast, exam links, cloud daily plan, no stale 11/7 default');
 
 
-// Exercise the actual homepage button without requiring a system TTS engine.
+// Check the homepage entry, then exercise the paper-screen audio without a system TTS engine.
 const liveDate=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 const nextDate=new Date(Date.parse(liveDate+'T00:00:00Z')+86400000).toISOString().slice(0,10);
-const audioBtn=all(home.inserted).find(n=>n.textContent==='今日の紙課題の指示を聞く');
-const audioStatus=all(home.inserted).find(n=>n.role==='status');
-const textLink=all(home.inserted).find(n=>n.textContent==='文字で確認する');
+const homeButtons=all(home.inserted).filter(n=>n.tagName==='button');
+assert.equal(homeButtons.length,1,'Only one paper task entry on the homepage');
+assert.equal(homeButtons[0].textContent,'今日の紙課題の指示を開く');
+homeButtons[0].onclick();
+const paperScreen=wrap.children[0], paperNodes=all(paperScreen);
+const audioBtns=paperNodes.filter(n=>n.tagName==='button'&&n.textContent==='今日の紙課題の指示を聞く');
+assert.equal(audioBtns.length,1,'Read-aloud remains available once inside the paper screen');
+const [audioBtn]=audioBtns;
+const audioStatus=paperNodes.find(n=>n.role==='status');
 const day={paper:[{subject:'数学',minutes:20,summary:'式を立てる'}],
  app:[{cat:'english',minutes:7,summary:'文法を復習する'}],selfStudy:'学校の提出物を確認。'};
 const synthLog=[];let cancels=0;
@@ -80,12 +86,10 @@ const voices=[{lang:'en-US',localService:true},{lang:'ja-JP',localService:true}]
 Object.assign(context.window,{SpeechSynthesisUtterance:FakeUtterance,setTimeout,clearTimeout,speechSynthesis:{
  getVoices:()=>voices,cancel(){cancels++},speak(utterance){synthLog.push(utterance)}
 }});
-assert.equal(textLink.hidden,true);
 context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[nextDate]:day}});
 audioBtn.onclick();
 assert.match(audioStatus.textContent,/見つかりません/);
 assert.equal(synthLog.length,0,'Never narrate the next day');
-assert.equal(textLink.hidden,false);
 context.window.TakumiStudyPolicy.effectivePlan=()=>({paperDaily:{[liveDate]:day}});
 audioBtn.onclick();
 assert.match(audioStatus.textContent,/準備/);
@@ -111,4 +115,4 @@ assert.equal(cancels,2);
 context.window.speechSynthesis=null;
 audioBtn.onclick();
 assert.match(audioStatus.textContent,/再生できません/);
-console.log('PASS: paper audio ready/start/end/stop; no-date and unavailable speech fallback');
+console.log('PASS: single homepage entry, paper-screen audio ready/start/end/stop, no-date and unavailable speech fallback');
