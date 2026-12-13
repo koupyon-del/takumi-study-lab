@@ -34,3 +34,14 @@ assert.equal(today14.forward,false);
 assert.equal(today14.en.join(' '),'Leo was a student last year');
 assert.deepEqual(today14.ja,['レオは','でした','生徒','去年']);
 for (const order of [[3,0,2,1],[0,3,2,1]])assert.ok(check(today14,'ja',order),'Either natural Japanese time position is accepted');
+
+const {validRun,pendingRows}=require('./english-daily-order-v1');
+const legacy={id:'1',owner:'learner',date:'2026-12-13',revision:'legacy-v1',answers:[true,false,true],synced:1};
+assert.ok(validRun(legacy));
+assert.ok(!validRun({...legacy,answers:[null]}));
+assert.ok(!validRun({...legacy,answers:Array(21).fill(true)}));
+assert.deepEqual(pendingRows(legacy,'other-account'),[]);
+assert.deepEqual(pendingRows(legacy,null),[]);
+assert.deepEqual(pendingRows(legacy,'learner').map(x=>[x.question_no,x.bank_item,x.independent_correct,x.study_date]),
+ [[2,days[0][1].id,false,'2026-12-13'],[3,days[0][2].id,true,'2026-12-13']]);
+assert.deepEqual(pendingRows({...legacy,synced:3},'learner'),[]);
