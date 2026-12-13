@@ -137,7 +137,12 @@
     shell('語順と文の役割', parentMenuLabel, () => parentMenu());
     const done=cleared(), nextIndex=stages.findIndex(stage=>!done.has(stageKey(stage)));
     const count=stages.reduce((sum,stage)=>sum+stage.items.length,0);
-    screen.appendChild(make('p','英語のアプリ学習はここから。語順を作り、日本語付きの役割を付けます。1回は1セット、3〜5問。'));
+    screen.appendChild(make('p','毎日の中心は短文20問。日本語から英語と、英語から日本語の両方向で語順を練習します。全80文を日替わりで出題します。'));
+    if(root.TakumiDailyOrder){
+      const n=root.TakumiDailyOrder.progress();
+      screen.appendChild(action(n===20?'今日の語順ドリルの結果を見る':n?'毎日の語順ドリルを続ける（'+n+'／20問済）':'毎日の語順ドリルを始める（20問）',()=>root.TakumiDailyOrder.start(()=>open()),'ts-role-primary'));
+      screen.appendChild(make('p','時間が来たら、終わった問題まで保存して中断できます。下のセットは苦手な文型の復習用です。','ts-role-help'));
+    }
     const clearedCount=stages.filter(stage=>done.has(stageKey(stage))).length;
     screen.appendChild(make('p','全'+count+'問／'+stages.length+'セット。全問できたセット（解き直し含む）：'+clearedCount+'／'+stages.length,'ts-role-help'));
     const recommended=nextIndex<0?0:nextIndex;
