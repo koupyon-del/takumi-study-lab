@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 180">
+<path d="M140 23L31 75 140 157 249 75Z M140 23V157" fill="#e5f8f2" stroke="#12473f" stroke-width="2" stroke-linejoin="round"/>
+<path stroke="#12473f" stroke-width="2" d="M82 42l7 14 M198 42l-7 14 M77 118l9-12 M85 124l9-12 M203 118l-9-12 M195 124l-9-12"/>
+<g font-size="16" font-weight="bold" fill="#123731" text-anchor="middle" font-family="sans-serif"><text x="140" y="17">A</text><text x="16" y="80">B</text><text x="140" y="176">C</text><text x="264" y="80">D</text></g>
+</svg>
