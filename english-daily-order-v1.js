@@ -104,6 +104,7 @@ function model(q){
 function check(q,phase,order){
  const indices=q.ja.map((_,i)=>i);
  if(order.length!==indices.length || new Set(order).size!==indices.length) return false;
+ if(order.some(i=>!indices.includes(i)))return false;
  if(phase!=='ja') return indices.every((i,p)=>i===order[p]);
  return order.at(-1)===1 && order.filter(i=>q.code[i]!=='M' && i!==1).join(',')===indices.filter(i=>q.code[i]!=='M' && i!==1).join(',');
 }
@@ -111,6 +112,16 @@ function japanese(q){
  return model(q).map(i=>q.ja[i]).join('')+'。';
 }
 function english(q){return q.en.join(' ')+'.';}
+// Only the dragged tile moves. An invalid/cancelled drop returns the exact prior order.
+function moveTile(order, tile, drop, size){
+ if(!Number.isInteger(tile)||tile<0||tile>=size||!drop)return order;
+ if(drop.kind==='bank')return order.includes(tile)?order.filter(i=>i!==tile):order;
+ if(drop.kind!=='end'&&(drop.kind!=='before'&&drop.kind!=='after'||tile===drop.anchor||!order.includes(drop.anchor)))return order;
+ const next=order.filter(i=>i!==tile);
+ const pos=drop.kind==='end'?next.length:next.indexOf(drop.anchor)+(drop.kind==='after'?1:0);
+ next.splice(pos,0,tile);
+ return next.length===order.length&&next.every((i,j)=>i===order[j])?order:next;
+}
 function validRun(s){
  return !!s && /^\d{4}-\d{2}-\d{2}$/.test(s.date) && Number.isFinite(Date.parse(s.date+'T00:00:00Z'))
    && Array.isArray(s.answers) && s.answers.length<=count && s.answers.every(x=>typeof x==='boolean');
@@ -124,12 +135,14 @@ function pendingRows(run,uid){
   bank_item:items[synced+i].id,bank_revision:run.revision,independent_correct:result
  }));
 }
-if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,validRun,pendingRows};return;}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,validRun,pendingRows,moveTile};return;}
 const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const screen=make('section',null,'screen ts-role-screen'); screen.id='ts-role-daily';wrap.append(screen);
 let state, batch, date, back, backLabel, phase, placed, picked, dirty, note, reveal, q;
+let tapMode=false, clearDrag=null;
+const draftPrefix=key+':draft:';
 const runPrefix=key+':run:', activePrefix=key+':active:', migratedKey=key+':legacy-copied';
 const currentRevision='20261213q14';
 let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer;
@@ -245,24 +258,164 @@ function p(text,cls){screen.append(make('p',text,cls));}
 function start(parent,label='← 語順と文の役割'){
  back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date);load();show(screen.id);void sync();
 }
-function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;render();}
+function stash(){
+ // Leave completed answers and their sync untouched. Only the current board is saved locally.
+ saveRun(state);put(activePrefix+state.date,state.id);
+ put(draftPrefix+state.id,JSON.stringify({n:state.answers.length,id:q.id,phase,placed,picked,dirty,reveal,note}));
+}
+function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;stash();render();}
 function load(){
  dirty=false;
  if(state.answers.length>=count){results();return;}
- q=batch[state.answers.length];setPhase(q.forward?'bridge':'ja');
+ q=batch[state.answers.length];
+ const savedDraft=json(get(draftPrefix+state.id));
+ const allowed=q.forward?['bridge','en']:['ja'];
+ if(savedDraft?.n===state.answers.length&&savedDraft.id===q.id&&allowed.includes(savedDraft.phase)
+    &&Array.isArray(savedDraft.placed)&&new Set(savedDraft.placed).size===savedDraft.placed.length
+    &&savedDraft.placed.every(i=>Number.isInteger(i)&&i>=0&&i<q.ja.length)){
+  phase=savedDraft.phase;placed=savedDraft.placed;picked=Object.hasOwn(labels,savedDraft.picked)?savedDraft.picked:null;
+  dirty=savedDraft.dirty===true;reveal=savedDraft.reveal===true;
+  note=typeof savedDraft.note==='string'?savedDraft.note:'';
+  render();return;
+ }
+ setPhase(allowed[0]);
 }
 function rotateIndices(n,seed){
  const a=Array.from({length:n},(_,i)=>i);for(let j=n-1;j>0;j--){const k=((seed*(j+3)+11*j)%997)%(j+1);[a[j],a[k]]=[a[k],a[j]];}
  if(a.every((v,i)=>v===i))a.reverse();return a;
 }
-function shell(title){screen.replaceChildren(button(backLabel,back),make('h2',title));}
+function shell(title){clearDrag?.();clearDrag=null;screen.replaceChildren(button(backLabel,back),make('h2',title));}
 function saveAnswer(){
+ try{root.localStorage.removeItem(draftPrefix+state.id);}catch(_){}
  state.answers.push(!dirty);
  saveRun(state);
  put(activePrefix+state.date,state.id);
  load();show(screen.id);void sync();
 }
-function announce(message){note=message;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});}
+function announce(message){note=message;stash();render();screen.querySelector('[role=status]')?.focus({preventScroll:true});}
+function renderBoard(pieces){
+ const board=make('div',null,tapMode?'ts-order-board ts-order-tap':'ts-order-board');
+ const pool=make('div',null,'ts-order-bank');
+ const list=make('div',null,'ts-order-answer');
+ pool.setAttribute('role','group');pool.setAttribute('aria-label','語句の置き場');
+ list.setAttribute('role','group');list.setAttribute('aria-label','並べた順');
+ const help=make('p',tapMode?'語句をタップして置く・戻す。並べた順は矢印で変えられます。':'語句を指でつかみ、「並べた順」へ。置いた語句もドラッグで移動・返却できます。','ts-role-help');
+ const mode=button(tapMode?'ドラッグ操作に戻す':'ドラッグしづらいときはタップで操作',()=>{
+  tapMode=!tapMode;render();screen.querySelector('.ts-order-mode')?.focus({preventScroll:true});
+ });
+ mode.classList.add('ts-order-mode');
+ function move(i,where,focus=false){
+  const next=moveTile(placed,i,where,pieces.length);
+  if(next===placed)return;
+  placed=next;note='';stash();render();
+  if(focus)screen.querySelector('[data-order-tile="'+i+'"]')?.focus({preventScroll:true});
+ }
+ function neighbor(i,dir){
+  const anchor=placed[placed.indexOf(i)+dir];
+  if(anchor!==undefined)move(i,{kind:dir<0?'before':'after',anchor},true);
+ }
+ function tile(i,onBoard){
+  const b=button(pieces[i],e=>{
+   if(e.detail!==0&&!tapMode)return;
+   move(i,{kind:onBoard?'bank':'end'},e.detail===0);
+  });
+  b.classList.add('ts-order-tile');b.dataset.orderTile=String(i);
+  b.dataset[onBoard?'placed':'tile']=String(i);if(phase==='en')b.lang='en';
+  if(onBoard)b.onkeydown=e=>{
+   const dir={ArrowLeft:-1,ArrowUp:-1,ArrowRight:1,ArrowDown:1}[e.key];
+   if(dir){e.preventDefault();neighbor(i,dir);}
+  };
+  return b;
+ }
+ for(const i of rotateIndices(pieces.length,q.id+1+(phase==='en'?47:0))){
+  const cell=make('div',null,'ts-order-bank-cell');
+  const b=tile(i,false);
+  if(placed.includes(i)){b.classList.add('ts-order-placeholder');b.disabled=true;b.removeAttribute('data-order-tile');b.removeAttribute('data-tile');b.setAttribute('aria-hidden','true');}
+  cell.append(b);pool.append(cell);
+ }
+ for(const i of placed){
+  const row=make('div',null,'ts-order-row');row.dataset.orderAnchor=String(i);
+  row.append(tile(i,true));
+  if(tapMode){
+   for(const [label,dir] of [['↑',-1],['↓',1]]){
+    const arrow=button(label,()=>neighbor(i,dir));
+    arrow.setAttribute('aria-label',pieces[i]+(dir<0?'を前へ':'を後ろへ'));
+    arrow.disabled=placed[placed.indexOf(i)+dir]===undefined;row.append(arrow);
+   }
+  }
+  list.append(row);
+ }
+ const end=make('div',placed.length?'ここに置くと末尾へ':'ここに語句を置く','ts-order-end');list.append(end);
+ board.append(help,mode,make('h3','語句の置き場'),pool,make('h3','並べた順'),list);
+ screen.append(board);
+ if(tapMode)return;
+ let drag=null;
+ function locate(x,y){
+  const el=document.elementFromPoint(x,y);
+  if(!el)return null;
+  if(pool.contains(el))return {kind:'bank',el:pool};
+  if(!list.contains(el))return null;
+  const row=el.closest('[data-order-anchor]');
+  if(!row)return {kind:'end',el:end};
+  const rect=row.getBoundingClientRect();
+  return {kind:y<rect.top+rect.height/2?'before':'after',anchor:Number(row.dataset.orderAnchor),el:row};
+ }
+ function clear(){
+  if(!drag)return;
+  const prev=drag;drag=null;
+  prev.ghost?.remove();prev.from.classList.remove('ts-order-source');
+  if(prev.mark)delete prev.mark.dataset.orderDrop;
+  if(board.hasPointerCapture(prev.id))board.releasePointerCapture(prev.id);
+ }
+ clearDrag=clear;
+ board.addEventListener('pointerdown',e=>{
+  const from=e.target.closest('[data-order-tile]');
+  if(drag||!from||!board.contains(from)||e.button!==0)return;
+  drag={id:e.pointerId,tile:Number(from.dataset.orderTile),from,x:e.clientX,y:e.clientY};
+  board.setPointerCapture(e.pointerId);
+ });
+ board.addEventListener('pointermove',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  if(!drag.ghost){
+   if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;
+   drag.ghost=make('div',pieces[drag.tile],'ts-order-ghost');
+   drag.ghost.setAttribute('aria-hidden','true');document.body.append(drag.ghost);
+   drag.from.classList.add('ts-order-source');
+  }
+  if(e.cancelable)e.preventDefault();
+  drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  if(drag.mark)delete drag.mark.dataset.orderDrop;
+  const at=locate(e.clientX,e.clientY);
+  drag.mark=at?.el;if(at)at.el.dataset.orderDrop=at.kind;
+ });
+ board.addEventListener('pointerup',e=>{
+  if(!drag||drag.id!==e.pointerId)return;
+  const i=drag.tile,at=drag.ghost?locate(e.clientX,e.clientY):null;
+  clear();
+  if(at)move(i,at);
+ });
+ for(const type of ['pointercancel','lostpointercapture'])
+  board.addEventListener(type,e=>{if(drag?.id===e.pointerId)clear();});
+}
+const orderStyle=make('style');
+orderStyle.textContent=`
+#ts-role-daily .ts-order-bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:6px;border-radius:10px;background:#f4f6f9}
+#ts-role-daily .ts-order-bank-cell{display:flex;min-width:0}
+#ts-role-daily .ts-order-tile{touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;min-height:44px;overflow-wrap:anywhere;flex:1;min-width:0;width:100%;margin:0}
+#ts-role-daily .ts-order-tap .ts-order-tile{touch-action:auto;cursor:pointer}
+#ts-role-daily .ts-order-placeholder{visibility:hidden;pointer-events:none}
+#ts-role-daily .ts-order-answer{display:grid;gap:4px;min-height:48px;padding:5px;border:2px dashed #748397;border-radius:10px;background:#fff}
+#ts-role-daily .ts-order-row{position:relative;display:flex;gap:4px;min-width:0}
+#ts-role-daily .ts-order-row[data-order-drop="before"]::before,#ts-role-daily .ts-order-row[data-order-drop="after"]::after{content:'';position:absolute;left:0;right:0;height:3px;background:#18795f;z-index:1;pointer-events:none}
+#ts-role-daily .ts-order-row[data-order-drop="before"]::before{top:-2px}
+#ts-role-daily .ts-order-row[data-order-drop="after"]::after{bottom:-2px}
+#ts-role-daily .ts-order-end{display:grid;place-items:center;min-height:36px;color:#475769;font-size:.9rem}
+#ts-role-daily [data-order-drop="end"],#ts-role-daily [data-order-drop="bank"]{background:#d9f3e9}
+#ts-role-daily .ts-order-source{opacity:.45}
+#ts-role-daily .ts-order-mode{font-size:.85rem;min-height:44px}
+.ts-order-ghost{position:fixed;transform:translate(-50%,-125%);z-index:2147483647;pointer-events:none;padding:8px 12px;border-radius:8px;background:#195e50;color:white;box-shadow:0 2px 8px #0004;max-width:85vw;overflow-wrap:anywhere}
+`;
+document.head.append(orderStyle);
 function render(){
  shell('毎日の語順ドリル');
  p('今日の '+(state.answers.length+1)+'／'+count+'問　｜　'+(q.forward?'日本語 → 英語':'英語 → 日本語'),'ts-role-help');
@@ -274,27 +427,14 @@ function render(){
   p('英語の意味どおり、自然な日本語に。動作・状態を述べる語句は最後に。','ts-role-help');
  }
  if(reveal){
-  h('文の骨組み');
+  if(placed.length)p('あなたが並べた順：'+placed.map(i=>(phase==='en'?q.en:q.ja)[i]).join(' ／ '),'ts-role-help');
+  h('見本の文の骨組み');
   p(q.en.map((x,i)=>x+'［'+labels[q.code[i]]+'］').join(' ／ '),'ts-role-help');
   p('和訳：'+japanese(q));
   screen.append(button(state.answers.length+1===count?'今日の結果を見る':'次の問題へ',saveAnswer,true));
  }else{
   const pieces=phase==='en'?q.en:q.ja;
-  const pool=make('div',null,'ts-role-pool');
-  h('語句をタップして並べる');
-  for(const i of rotateIndices(pieces.length,q.id+1+(phase==='en'?47:0))){
-   if(placed.includes(i))continue;
-   const b=button(pieces[i],()=>{placed.push(i);render();});
-   if(phase==='en')b.lang='en';
-   b.dataset.tile=String(i);pool.append(b);
-  }
-  screen.append(pool);h('並べた順（タップで戻す）');
-  const list=make('div',null,'ts-role-pool');
-  for(const i of placed){
-   const b=button(pieces[i],()=>{placed=placed.filter(x=>x!==i);render();});
-   b.dataset.placed=String(i);if(phase==='en')b.lang='en';list.append(b);
-  }
-  screen.append(list);
+  renderBoard(pieces);
   if(phase==='bridge')p(q.code.split('').map(c=>labels[c]).join(' → '),'ts-role-help');
   const roleIx=[...new Set(q.code)].map(c=>q.code.indexOf(c))[(state.answers.length+Math.floor(Date.parse(date+'T00:00:00Z')/86400000))%new Set(q.code).size];
   if(phase!=='bridge'){
@@ -302,7 +442,7 @@ function render(){
    if(phase==='ja')p('日本語を並べたら、上の英文に戻って役割を選ぼう。','ts-role-help');
    const options=make('div',null,'ts-role-pool ts-role-palette');
    for(const [c,name] of Object.entries(labels)){
-    const b=button(name,()=>{picked=c;render();screen.querySelector('[data-role="'+c+'"]')?.focus({preventScroll:true});});b.dataset.role=c;b.setAttribute('aria-pressed',String(c===picked));options.append(b);
+    const b=button(name,()=>{picked=c;stash();render();screen.querySelector('[data-role="'+c+'"]')?.focus({preventScroll:true});});b.dataset.role=c;b.setAttribute('aria-pressed',String(c===picked));options.append(b);
    }
    screen.append(options);
   }
@@ -312,9 +452,9 @@ function render(){
    if(phase==='bridge'){setPhase('en');show(screen.id);return;}
    if(!picked)return announce('語順は合っています。語句の役割も選ぼう。');
    if(picked!==q.code[roleIx]){dirty=true;return announce('語順は合っています。役割のヒント：'+gloss[q.code[roleIx]]);}
-   note='語順も役割も正解。';reveal=true;render();screen.querySelector('[role=status]')?.focus({preventScroll:true});
+   note='語順も役割も正解。';reveal=true;stash();render();screen.querySelector('[role=status]')?.focus({preventScroll:true});
   },true));
-  screen.append(button('見本を見る',()=>{dirty=true;note='答えを確認し、次の文で試そう。';reveal=true;render();screen.querySelector('h3')?.scrollIntoView?.({block:'start'});}));
+  screen.append(button('見本を見る',()=>{dirty=true;note='答えを確認し、次の文で試そう。';reveal=true;stash();render();screen.querySelector('h3')?.scrollIntoView?.({block:'start'});}));
   screen.append(button('この問題を飛ばす（次へ）',()=>{dirty=true;saveAnswer();}));
  }
  const status=make('p',note,'ts-role-status');status.setAttribute('role','status');status.tabIndex=-1;screen.append(status);
