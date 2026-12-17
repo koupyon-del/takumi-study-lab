@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" role="img" aria-labelledby="title">
+<title id="title">２つの箱の最初の枚数と変化、０分から６分まで</title>
+<rect width="720" height="220" rx="18" fill="#eff6f4"/>
+<g font-family="sans-serif" text-anchor="middle" font-size="22" fill="#183a43">
+<rect x="40" y="24" width="299" height="83" rx="12" fill="white"/><rect x="381" y="24" width="299" height="83" rx="12" fill="white"/>
+<text x="189" y="56">箱A：最初は２枚</text><text x="189" y="88">毎分３枚増える</text>
+<text x="530" y="56">箱B：最初は14枚</text><text x="530" y="88">毎分１枚減る</text>
+<path d="M77 151H643 M84 142v18 M176 142v18 M268 142v18 M360 142v18 M452 142v18 M544 142v18 M636 142v18" fill="none" stroke="#183a43" stroke-width="2"/>
+<text x="84" y="190">0</text><text x="176" y="190">1</text><text x="268" y="190">2</text><text x="360" y="190">3</text><text x="452" y="190">4</text><text x="544" y="190">5</text><text x="636" y="190">6</text><text x="687" y="190">(分)</text>
+</g></svg>
