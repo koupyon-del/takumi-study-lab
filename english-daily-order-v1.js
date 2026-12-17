@@ -86,16 +86,83 @@ const rows=[
 ['SVC','The leaves|turned|red','葉は|なりました|赤く'],
 ['SVOM','I|lost|my wallet|yesterday','私は|なくしました|財布を|昨日']
 ];
-const count=20, key='takumi-daily-order-v1';
+const expandedRows=[
+['SVOM','Mina|finished|her homework|before dinner','ミナは|終えました|宿題を|夕食の前に'],
+['SVCM','The movie|was|exciting|last night','その映画は|でした|わくわくする内容|昨夜'],
+['SVM','My brother|laughed|during the show','弟は|笑いました|公演中に'],
+['SVOO','My mother|bought|me|a notebook','母は|買ってくれました|私に|ノートを'],
+['SVOC','We|called|our hamster|Momo','私たちは|呼びました|飼っているハムスターを|モモと'],
+['SVOM','I|did not hear|the bell|this morning','私は|聞きませんでした|ベルの音を|今朝'],
+['SVC','The cake|smells|good','そのケーキは|がします|いいにおい'],
+['SVOMM','We|ate|sandwiches|at the park|at noon','私たちは|食べました|サンドイッチを|公園で|正午に'],
+['SVOOM','The librarian|showed|me|a map|after lunch','司書さんは|見せてくれました|私に|地図を|昼食後に'],
+['SVOC','The ending|made|us|happy','その結末は|しました|私たちを|うれしく'],
+['SVOM','They|will practice|the song|tomorrow','彼らは|練習する予定です|その歌を|明日'],
+['SVCM','The street|became|quiet|after sunset','その通りは|なりました|静かに|日が沈んだあとに'],
+['SVMM','The players|ran|around the field|before practice','選手たちは|走りました|グラウンドの周りを|練習前に'],
+['SVOO','Saki|gave|her brother|two tickets','咲は|渡しました|弟に|チケットを２枚'],
+['SVOCM','Dad|painted|the shelf|green|last weekend','父は|塗りました|棚を|緑に|先週末'],
+['SVOM','My cousin|is reading|a magazine|right now','いとこは|読んでいます|雑誌を|今'],
+['SVC','Their plan|sounds|interesting','彼らの計画は|聞こえます|面白そうに'],
+['SVM','The bus|arrives|at seven','そのバスは|到着します|７時に'],
+['SVOO','Haru|sent|his friend|an email','ハルは|送りました|友だちに|メールを'],
+['SVOC','The team|kept|the door|open','チームは|しておきました|ドアを|開けたままに'],
+['SVOM','Kota|washed|his hands|before lunch','コウタは|洗いました|手を|昼食前に'],
+['SVCM','The children|were|sleepy|after the trip','子どもたちは|でした|眠そう|遠足のあとに'],
+['SVM','The dancers|practiced|until five','ダンサーたちは|練習しました|５時まで'],
+['SVOO','I|lent|Aya|my dictionary','私は|貸しました|彩に|自分の辞書を'],
+['SVOC','The game|made|the children|excited','そのゲームは|させました|子どもたちを|わくわく'],
+['SVOM','Rina|does not play|the piano|on Sundays','リナは|弾きません|ピアノを|日曜日には'],
+['SVC','The tea|tastes|bitter','そのお茶は|です|苦い味'],
+['SVMM','They|waited|outside the hall|before the concert','彼らは|待ちました|ホールの外で|コンサートの前に'],
+['SVOOM','We|sent|our teacher|a card|last month','私たちは|送りました|先生に|カードを|先月'],
+['SVOC','We|named|the puppy|Sora','私たちは|名づけました|子犬を|ソラと'],
+['SVOMM','I|met|a friend|near the station|after school','私は|会いました|友だちに|駅の近くで|放課後に'],
+['SVC','The water|became|warm','その水は|なりました|温かく'],
+['SVM','The baby|smiled|in the photo','赤ちゃんは|笑っていました|写真の中で'],
+['SVOO','The guide|told|us|a funny story','ガイドさんは|話しました|私たちに|面白い話を'],
+['SVOCM','We|painted|the signs|yellow|this afternoon','私たちは|塗りました|看板を|黄色に|今日の午後'],
+['SVOM','Aki|did not bring|his umbrella|yesterday','アキは|持ってきませんでした|傘を|昨日'],
+['SVCM','The garden|looked|beautiful|in the morning','その庭は|見えました|美しく|朝に'],
+['SVM','The band|played|on the stage','そのバンドは|演奏しました|舞台で'],
+['SVOO','My sister|made|me|tea','姉は|いれてくれました|私に|お茶を'],
+['SVOC','This music|makes|me|calm','この音楽は|させます|私を|落ち着いた気持ちに']
+];
+const count=20, startExpanded='2026-12-19', expandedRevision='20261219bank2', legacyRevision='20261213q14';
+const key='takumi-daily-order-v1';
 function day(){
  const parts=Object.fromEntries(new Intl.DateTimeFormat('en',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()).map(p=>[p.type,p.value]));
  return parts.year+'-'+parts.month+'-'+parts.day;
 }
-function deck(date){
- const n=Math.floor(Date.parse(date+'T00:00:00Z')/86400000), blocks=rows.length/count;
- const group=((n%blocks)+blocks)%blocks, cycle=Math.floor(n/blocks);
+function revisionFor(date){return date>=startExpanded?expandedRevision:legacyRevision;}
+function skill(row){
+ const [code,en]=row, core=code.replace(/M+$/,'');
+ if (/\|(did|does|do) not /.test(en))return 'negative';
+ return core==='SVOO'?'two-objects':core==='SVOC'?'object-state':core==='SVC'?'subject-state':code.endsWith('MM')?'two-modifiers':core==='SV'?'no-object':'object';
+}
+const skillTexts={
+ negative:['否定文','did not / does not の直後は、動詞の原形。時制は did や does が引き受ける。'],
+ 'two-objects':['渡す相手と物','人と物に分けよう。例：gave / her / a book の her は相手、a book は物。どちらも O（目的語）。'],
+ 'object-state':['目的語の状態','O（目的語）の人や物が、どんな状態かを説明するのが C（補語）。'],
+ 'subject-state':['主語の説明','主語が何か・どんな様子かを言う語は C（補語）。動作の対象とは違うよ。'],
+ 'two-modifiers':['時と場所','文の骨組みの後ろに場所と時を加える。どちらも M（修飾語）。'],
+ 'no-object':['目的語のない文','その動詞だけで動作が伝わる文。どこで・いつを表す語は O（目的語）ではなく M（修飾語）。'],
+ object:['動作の対象','V（動詞）のあとで「何を？」に答えるのが O（目的語）。いつ・どこでは M（修飾語）。']
+};
+function deck(date,revision=revisionFor(date)){
+ const n=Math.floor(Date.parse(date+'T00:00:00Z')/86400000);
+ const modern=revision===expandedRevision;
+ const source=modern?[...expandedRows,...rows]:rows;
+ const seed=modern?n-Math.floor(Date.parse(startExpanded+'T00:00:00Z')/86400000):n;
+ const blocks=source.length/count;
+ const group=((seed%blocks)+blocks)%blocks, cycle=Math.floor(seed/blocks);
  const offset=((cycle*7)%count+count)%count;
- return Array.from({length:count},(_,i)=>{const ix=(offset+i*7)%count+group*count; const [code,en,ja]=rows[ix]; return {id:ix,code,en:en.split('|'),ja:ja.split('|'),forward:(i+cycle)%2===0};});
+ return Array.from({length:count},(_,i)=>{
+  const ix=(offset+i*7)%count+group*count, row=source[ix];
+  const [code,en,ja]=row;
+  const id=modern?(ix<expandedRows.length?rows.length+ix:ix-expandedRows.length):ix;
+  return {id,code,en:en.split('|'),ja:ja.split('|'),forward:(i+cycle)%2===0,topic:skill(row),expanded:id>=rows.length};
+ });
 }
 function model(q){
  const indices=q.ja.map((_,i)=>i);
@@ -105,8 +172,17 @@ function check(q,phase,order){
  const indices=q.ja.map((_,i)=>i);
  if(order.length!==indices.length || new Set(order).size!==indices.length) return false;
  if(order.some(i=>!indices.includes(i)))return false;
- if(phase!=='ja') return indices.every((i,p)=>i===order[p]);
- return order.at(-1)===1 && order.filter(i=>q.code[i]!=='M' && i!==1).join(',')===indices.filter(i=>q.code[i]!=='M' && i!==1).join(',');
+ const modifiers=indices.filter(i=>q.code[i]==='M');
+ const core=indices.filter(i=>q.code[i]!=='M');
+ if(phase!=='ja'){
+  if(!q.expanded)return indices.every((i,p)=>i===order[p]);
+  return core.every((i,p)=>i===order[p])&&order.slice(core.length).every(i=>modifiers.includes(i));
+ }
+ const sameCore=order.at(-1)===1 && order.filter(i=>q.code[i]!=='M' && i!==1).join(',')===core.filter(i=>i!==1).join(',');
+ if(!q.expanded||!sameCore)return sameCore;
+ // Keep a predicate's complementary phrase together in Japanese (e.g. 静かに＋なりました).
+ const last=q.code.includes('C')?q.code.indexOf('C'):-1;
+ return last<0||order.at(-2)===last;
 }
 function japanese(q){
  return model(q).map(i=>q.ja[i]).join('')+'。';
@@ -128,14 +204,38 @@ function validRun(s){
 }
 function pendingRows(run,uid){
  if(!validRun(run)||!uid||run.owner!==uid)return [];
- const items=deck(run.date);
+ const items=deck(run.date,run.revision);
  const synced=Number.isInteger(run.synced)?Math.max(0,run.synced):0;
  return run.answers.slice(synced).map((result,i)=>({
   user_id:uid,study_date:run.date,run_id:run.id,question_no:synced+i+1,
   bank_item:items[synced+i].id,bank_revision:run.revision,independent_correct:result
  }));
 }
-if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,validRun,pendingRows,moveTile};return;}
+// Offline tutor helper. Pass one learner's first run per date from the authorized sync.
+ // A false first-pass flag is not an observed wrong answer: it also includes viewing/skipping.
+function reviewTopics(records){
+ const known=new Set([legacyRevision,expandedRevision]);
+ const grouped=new Map(), seen=new Set();
+ for(const record of records){
+  const {study_date:date,bank_revision:revision,bank_item:id,independent_correct:ok}=record;
+  if(!known.has(revision)||typeof ok!=='boolean'||!/^\d{4}-\d{2}-\d{2}$/.test(date))continue;
+  const q=deck(date,revision).find(item=>item.id===id), key=date+':'+id;
+  if(!q||seen.has(key))continue;
+  seen.add(key);
+  if(!grouped.has(q.topic))grouped.set(q.topic,{attempted:0,independent:0,checkDays:new Set(), distinct:new Set()});
+  const group=grouped.get(q.topic);
+  group.attempted++;
+  if(ok)group.independent++;
+  else{group.checkDays.add(date);group.distinct.add(id);}
+ }
+ return [...grouped].map(([topic,g])=>({
+  topic,label:skillTexts[topic][0],attempted:g.attempted,independent:g.independent,
+  checkDays:g.checkDays.size,distinctNonIndependent:g.distinct.size,
+  priority:g.checkDays.size>=2&&g.distinct.size>=2
+ })).sort((a,b)=>Number(b.priority)-Number(a.priority)||b.checkDays-a.checkDays||
+  b.distinctNonIndependent-a.distinctNonIndependent||a.topic.localeCompare(b.topic));
+}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,expandedRows,revisionFor,skill,skillTexts,reviewTopics,validRun,pendingRows,moveTile};return;}
 const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
@@ -144,7 +244,6 @@ let state, batch, date, back, backLabel, phase, placed, picked, dirty, note, rev
 let tapMode=false, clearDrag=null;
 const draftPrefix=key+':draft:';
 const runPrefix=key+':run:', activePrefix=key+':active:', migratedKey=key+':legacy-copied';
-const currentRevision='20261213q14';
 let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer;
 const client=typeof sb!=='undefined'?sb:null;
 function get(k){try{return root.localStorage.getItem(k);}catch(_){return null;}}
@@ -181,7 +280,7 @@ function allRuns(){
  }catch(_){}
  return found;
 }
-function makeRun(d,answers=[],revision=currentRevision){
+function makeRun(d,answers=[],revision=revisionFor(d)){
  const id=root.crypto.randomUUID();
  return {date:d,answers,id,revision,owner,synced:0};
 }
@@ -256,7 +355,7 @@ function button(text,fn,primary=false){
 function h(text){screen.append(make('h3',text));}
 function p(text,cls){screen.append(make('p',text,cls));}
 function start(parent,label='← 語順と文の役割'){
- back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date);load();show(screen.id);void sync();
+ back=parent;backLabel=label;date=day();state=saved(date);batch=deck(date,state.revision);load();show(screen.id);void sync();
 }
 function stash(){
  // Leave completed answers and their sync untouched. Only the current board is saved locally.
@@ -421,7 +520,7 @@ function render(){
  p('今日の '+(state.answers.length+1)+'／'+count+'問　｜　'+(q.forward?'日本語 → 英語':'英語 → 日本語'),'ts-role-help');
  if(q.forward){
   p(japanese(q),'ts-role-prompt');
-  p(phase==='bridge'?'① 日本語の語句を英語の順に置こう。時・場所の語句は最後に。':'② 同じ文を英語にしよう。時・場所の語句は最後に。','ts-role-help');
+  p(phase==='bridge'?'① 日本語の語句を英語の順に置こう。この練習では時・場所のまとまりは文の骨組みのあとに。':'② 同じ文を英語にしよう。この練習では時・場所のまとまりは文の骨組みのあとに。','ts-role-help');
  }else{
   p(english(q),'ts-role-prompt');screen.querySelector('.ts-role-prompt').lang='en';
   p('英語の意味どおり、自然な日本語に。動作・状態を述べる語句は最後に。','ts-role-help');
@@ -431,6 +530,8 @@ function render(){
   h('見本の文の骨組み');
   p(q.en.map((x,i)=>x+'［'+labels[q.code[i]]+'］').join(' ／ '),'ts-role-help');
   p('和訳：'+japanese(q));
+  const [topic,idea]=skillTexts[q.topic];
+  p(topic+'：'+idea,'ts-role-help');
   screen.append(button(state.answers.length+1===count?'今日の結果を見る':'次の問題へ',saveAnswer,true));
  }else{
   const pieces=phase==='en'?q.en:q.ja;
@@ -464,7 +565,7 @@ function results(){
  p('20問に取り組みました。最初から自力でできたのは '+state.answers.filter(Boolean).length+'／20問。');
  p('明日は別の20問。もう一度練習しても、今回の結果は残ります。','ts-role-help');
  screen.append(syncLine(),button('今日の20問をもう一度',()=>{
-  state=makeRun(date);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);
+  state=makeRun(date);batch=deck(date,state.revision);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);
  }));
 }
 function mountHomeShortcut(){
