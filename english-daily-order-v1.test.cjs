@@ -45,3 +45,19 @@ assert.deepEqual(pendingRows(legacy,null),[]);
 assert.deepEqual(pendingRows(legacy,'learner').map(x=>[x.question_no,x.bank_item,x.independent_correct,x.study_date]),
  [[2,days[0][1].id,false,'2026-12-13'],[3,days[0][2].id,true,'2026-12-13']]);
 assert.deepEqual(pendingRows({...legacy,synced:3},'learner'),[]);
+
+const {moveTile}=require('./english-daily-order-v1');
+const initial=Object.freeze([3,0,2]);
+assert.equal(moveTile(initial,0,null,4),initial,'Dropping outside never changes the answer');
+assert.equal(moveTile(initial,0,{kind:'before',anchor:0},4),initial,'Dropping on itself is a no-op');
+assert.equal(moveTile(initial,3,{kind:'before',anchor:0},4),initial,'Already in that position');
+assert.equal(moveTile(initial,0,{kind:'before',anchor:8},4),initial,'Stale target is a no-op');
+assert.deepEqual(moveTile(initial,1,{kind:'before',anchor:2},4),[3,0,1,2]);
+assert.deepEqual(moveTile(initial,3,{kind:'after',anchor:2},4),[0,2,3]);
+assert.deepEqual(moveTile(initial,3,{kind:'end'},4),[0,2,3]);
+assert.deepEqual(moveTile(initial,0,{kind:'bank'},4),[3,2]);
+assert.equal(moveTile(initial,1,{kind:'bank'},4),initial);
+const natural=Object.freeze([0,3,2,1]);
+assert.ok(check(today14,'ja',natural));
+assert.deepEqual(natural,[0,3,2,1],'Marking a natural alternative does not replace it with the example');
+assert.equal(check(today14,'ja',[0,3,9,1]),false);
