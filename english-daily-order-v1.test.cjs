@@ -61,3 +61,45 @@ const natural=Object.freeze([0,3,2,1]);
 assert.ok(check(today14,'ja',natural));
 assert.deepEqual(natural,[0,3,2,1],'Marking a natural alternative does not replace it with the example');
 assert.equal(check(today14,'ja',[0,3,9,1]),false);
+
+const {expandedRows,revisionFor,reviewTopics,skillTexts}=require('./english-daily-order-v1');
+assert.equal(expandedRows.length,40);
+assert.equal(new Set([...rows,...expandedRows].map(x=>x[1])).size,120);
+const newDays=['19','20','21','22','23','24'].map(n=>'2026-12-'+n);
+const newDecks=newDays.map(d=>deck(d));
+assert.equal(new Set(newDecks.flat().map(q=>q.id)).size,120);
+for(const b of newDecks){
+ assert.equal(b.length,20);
+ assert.equal(b.filter(q=>q.forward).length,10);
+ assert.equal(new Set(b.map(q=>q.code.replace(/M+$/,''))).size,5);
+ for(const q of b){
+  assert.equal(q.en.length,q.code.length);
+  assert.equal(q.ja.length,q.code.length);
+  assert.ok(skillTexts[q.topic]);
+  assert.ok(check(q,'ja',model(q)));
+  assert.ok(check(q,'bridge',q.en.map((_,i)=>i)));
+  assert.ok(check(q,'en',q.en.map((_,i)=>i)));
+  assert.ok(!check(q,'en',q.en.map((_,i)=>i).reverse()));
+ }
+}
+for(const q of newDecks.flat().filter(q=>q.expanded&&q.code.endsWith('MM'))){
+ const last=q.code.length-1, swap=q.en.map((_,i)=>i);
+ [swap[last-1],swap[last]]=[swap[last],swap[last-1]];
+ assert.ok(check(q,'en',swap),'Both sensible place/time orders can be selected');
+ assert.ok(check(q,'ja',model(q).reverse().reverse()));
+}
+const qcon=newDecks[0].find(q=>q.en.join(' ')==='The street became quiet after sunset');
+assert.ok(check(qcon,'ja',[0,3,2,1]));
+assert.ok(!check(qcon,'ja',[0,2,3,1]),'Do not split Japanese adjective and its predicate');
+const oldRevision='20261213q14';
+assert.notEqual(deck(newDays[0],oldRevision)[0].id,deck(newDays[0])[0].id);
+assert.ok(deck('2026-12-18').every(q=>q.id<80));
+for(const revision of [oldRevision,revisionFor(newDays[0])]){
+ const current={...legacy,date:newDays[0],revision};
+ const target=deck(current.date,revision);
+ assert.deepEqual(pendingRows(current,'learner').map(x=>x.bank_item),[target[1].id,target[2].id]);
+}
+const neg=newDays.slice(0,2).map((d,j)=>({study_date:d,bank_revision:revisionFor(d),bank_item:newDecks[j].find(q=>q.topic==='negative').id,independent_correct:false}));
+assert.deepEqual(reviewTopics([...neg,neg[0],{...neg[1],study_date:'2026-12-16',bank_revision:'legacy-v1'}]).map(x=>[x.topic,x.checkDays,x.attempted,x.priority]),[['negative',2,2,true]]);
+assert.equal(reviewTopics(neg.slice(0,1))[0].priority,false);
+console.log('120 items; stable legacy IDs, daily rotation, 2 directions, natural order and private study grouping OK');
