@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-labelledby="title desc">
+<title id="title">四角形ABCDと対角線AC</title><desc id="desc">ABとCDが平行、BCとADが平行。左上Aから右下Cへ対角線が引いてある。</desc>
+<rect width="640" height="400" fill="#f0f5fa"/><path d="M105 74H440L535 315H200Z" fill="white" stroke="#182f44" stroke-width="5"/><path d="M105 74L535 315" fill="none" stroke="#467584" stroke-width="4"/>
+<g fill="#182f44" font-family="sans-serif" font-size="32" font-weight="bold"><text x="70" y="65">A</text><text x="449" y="64">B</text><text x="546" y="330">C</text><text x="162" y="341">D</text></g>
+<text x="320" y="377" text-anchor="middle" fill="#182f44" font-family="sans-serif" font-size="24">AB∥CD　　BC∥AD</text></svg>
