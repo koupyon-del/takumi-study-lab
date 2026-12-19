@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 355" role="img" aria-labelledby="title desc">
+  <title id="title">速さが違う２区間を進む</title><desc id="desc">家を9:10に出発。前半3 kmを時速12 km、休憩5分、後半1.5 kmを時速6 km。9:43までに着けるか。</desc>
+  <rect width="660" height="355" rx="24" fill="#f3f7fc"/>
+  <g font-family="Noto Sans CJK JP,sans-serif" text-anchor="middle" fill="#143352">
+  <text x="330" y="62" font-size="36" font-weight="700">家から会場まで</text>
+  <path d="M55 214H605" fill="none" stroke="#7995b2" stroke-width="4"/>
+  <g font-size="25">
+  <rect x="28" y="101" width="209" height="84" rx="14" fill="#dbeaff"/><text x="133" y="135">前半 3 km</text><text x="133" y="168">時速 12 km</text>
+  <rect x="249" y="101" width="162" height="84" rx="14" fill="#ffefc7"/><text x="330" y="153">休憩 5分</text>
+  <rect x="423" y="101" width="209" height="84" rx="14" fill="#d7f5ea"/><text x="528" y="135">後半 1.5 km</text><text x="528" y="168">時速 6 km</text>
+  </g><circle cx="55" cy="214" r="10" fill="#2867a2"/><circle cx="605" cy="214" r="10" fill="#08785e"/>
+  <text x="105" y="264" font-size="28" font-weight="700">9:10 出発</text><text x="525" y="264" font-size="28" font-weight="700">9:43 締切</text>
+  <text x="330" y="321" font-size="29">間に合う？</text></g>
+</svg>
