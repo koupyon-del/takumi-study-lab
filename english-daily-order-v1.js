@@ -164,6 +164,56 @@ function deck(date,revision=revisionFor(date)){
   return {id,code,en:en.split('|'),ja:ja.split('|'),forward:(i+cycle)%2===0,topic:skill(row),expanded:id>=rows.length};
  });
 }
+// One target per sentence; use only non-word misspellings, never regional variants.
+const spellingStart='2026-12-20';
+const spellWords={
+ beautiful:['beutiful','beautifull','The flowers were ___.','花はきれいでした。','美しい'],
+ excited:['exicted','excitted','I was ___ about the school trip.','遠足を楽しみにしてわくわくしました。','わくわくした'],
+ station:['staition','staiton','We got to the ___ before noon.','正午前に駅に着きました。','駅'],
+ delicious:['delicous','delicius','The soup was ___.','スープはおいしかったです。','おいしい'],
+ tomorrow:['tommorow','tomorow','I will call you ___.','明日あなたに電話します。','明日'],
+ advice:['adviece','adivce','Thank you for your ___.','助言をありがとう。','助言'],
+ umbrella:['umberlla','umbrellla','I left my ___ on the bus.','バスに傘を忘れました。','傘'],
+ librarian:['librairan','librarien','The ___ helped me find a book.','司書さんが本を探すのを手伝ってくれました。','司書'],
+ interesting:['intresting','interessting','We watched an ___ video.','私たちは面白い動画を見ました。','面白い'],
+ homework:['homewrok','homwork','I did my ___ after dinner.','夕食後に宿題をしました。','宿題'],
+ yesterday:['yestarday','yesturday','It rained ___.','昨日は雨が降りました。','昨日'],
+ dinner:['dinmer','dinnner','We had fish for ___.','夕食に魚を食べました。','夕食'],
+ kitchen:['kichen','kithcen','Dad is in the ___.','お父さんは台所にいます。','台所'],
+ picture:['picutre','pictuer','She drew a ___ of a cat.','彼女は猫の絵を描きました。','絵・写真'],
+ quiet:['qiiet','quitet','The classroom was ___.','教室は静かでした。','静かな'],
+ arrived:['arived','arrrived','The train ___ on time.','電車は時間どおりに着きました。','着いた'],
+ cookies:['cookeis','cookys','We made ___ for our friends.','友だちのためにクッキーを焼きました。','クッキー（複数）'],
+ answer:['anser','awnser','Do you know the ___?','答えを知っていますか。','答え'],
+ guitar:['giutar','guiter','My uncle plays the ___.','おじはギターを弾きます。','ギター'],
+ friends:['freinds','firends','I invited three ___ to my house.','友だちを３人、家に招きました。','友だち（複数）'],
+ painted:['paitned','paintted','She ___ the door blue.','彼女はドアを青く塗りました。','塗った'],
+ taught:['tauhgt','taugth','My aunt ___ me to cook.','おばが私に料理を教えてくれました。','教えた']
+};
+const spellingTargets={
+ 80:'homework',88:'librarian',90:'tomorrow',96:'interesting',
+ 104:'excited',110:'station',116:'beautiful',
+ 0:'yesterday',4:'delicious',8:'dinner',10:'kitchen',
+ 24:'picture',28:'quiet',32:'arrived',34:'cookies',
+ 42:'advice',44:'station',48:'answer',52:'guitar',
+ 60:'friends',68:'painted',70:'umbrella',76:'taught'
+};
+function spellingDeck(date,items){
+ if(date<spellingStart)return new Map();
+ const result=new Map();
+ for(const q of items){
+  const word=spellingTargets[q.id];
+  if(!q.forward||!word||!q.en.some(part=>part.split(' ').includes(word)))continue;
+  const [wrong1,wrong2,recall,translation,meaning]=spellWords[word];
+  result.set(q.id,{word,variants:[wrong1,wrong2],recall,translation,meaning});
+  if(result.size===3)break;
+ }
+ return result;
+}
+function splitScore(rows, key){
+ const attempts=(rows||[]).flatMap(row=>typeof row?.[key]==='boolean'?[row[key]]:[]);
+ return [attempts.filter(Boolean).length,attempts.length];
+}
 function model(q){
  const indices=q.ja.map((_,i)=>i);
  return [...indices.filter(i=>q.code[i]==='M'),...indices.filter(i=>!['M','V'].includes(q.code[i])),1];
@@ -208,7 +258,8 @@ function pendingRows(run,uid){
  const synced=Number.isInteger(run.synced)?Math.max(0,run.synced):0;
  return run.answers.slice(synced).map((result,i)=>({
   user_id:uid,study_date:run.date,run_id:run.id,question_no:synced+i+1,
-  bank_item:items[synced+i].id,bank_revision:run.revision,independent_correct:result
+  bank_item:items[synced+i].id,bank_revision:run.revision,independent_correct:result,
+  ...(run.date>=spellingStart ? {skill_marks:run.grades?.[synced+i]||null}:{})
  }));
 }
 // Offline tutor helper. Pass one learner's first run per date from the authorized sync.
@@ -235,13 +286,14 @@ function reviewTopics(records){
  })).sort((a,b)=>Number(b.priority)-Number(a.priority)||b.checkDays-a.checkDays||
   b.distinctNonIndependent-a.distinctNonIndependent||a.topic.localeCompare(b.topic));
 }
-if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,expandedRows,revisionFor,skill,skillTexts,reviewTopics,validRun,pendingRows,moveTile};return;}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,expandedRows,revisionFor,skill,skillTexts,reviewTopics,validRun,pendingRows,moveTile,spellingDeck,splitScore};return;}
 const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
 const screen=make('section',null,'screen ts-role-screen'); screen.id='ts-role-daily';wrap.append(screen);
 let state, batch, date, back, backLabel, phase, placed, picked, dirty, note, reveal, q;
-let tapMode=false, clearDrag=null;
+let tapMode=false, clearDrag=null, marks={}, spellingShown=false;
+const spellingReviewKey=key+':spelling-review:';
 const draftPrefix=key+':draft:';
 const runPrefix=key+':run:', activePrefix=key+':active:', migratedKey=key+':legacy-copied';
 let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer;
@@ -262,8 +314,8 @@ function getRun(id){
 function saveRun(run){
  const old=getRun(run.id);
  if(old){
-  const earlier=old.answers.length>run.answers.length?old.answers:run.answers;
-  run={...run,answers:earlier,owner:old.owner||run.owner,synced:Math.max(old.synced||0,run.synced||0)};
+  const earlier=old.answers.length>run.answers.length?old:run;
+  run={...run,answers:earlier.answers,grades:earlier.grades||old.grades,owner:old.owner||run.owner,synced:Math.max(old.synced||0,run.synced||0)};
  }
  return put(runPrefix+run.id,JSON.stringify(run));
 }
@@ -329,7 +381,7 @@ async function sync(){
     onConflict:'user_id,study_date,run_id,question_no',ignoreDuplicates:true
    });
    if(failure)throw failure;
-   run.synced=run.answers.length;
+   run.synced=batch.at(-1).question_no;
    saveRun(run);
    if(state?.id===run.id)state.synced=Math.max(state.synced||0,run.synced);
   }
@@ -360,11 +412,11 @@ function start(parent,label='← 語順と文の役割'){
 function stash(){
  // Leave completed answers and their sync untouched. Only the current board is saved locally.
  saveRun(state);put(activePrefix+state.date,state.id);
- put(draftPrefix+state.id,JSON.stringify({n:state.answers.length,id:q.id,phase,placed,picked,dirty,reveal,note}));
+ put(draftPrefix+state.id,JSON.stringify({n:state.answers.length,id:q.id,phase,placed,picked,dirty,reveal,note,marks,spellingShown}));
 }
 function setPhase(value){phase=value;placed=[];picked=null;note='';reveal=false;stash();render();}
 function load(){
- dirty=false;
+ dirty=false;marks={};spellingShown=false;
  if(state.answers.length>=count){results();return;}
  q=batch[state.answers.length];
  const savedDraft=json(get(draftPrefix+state.id));
@@ -375,6 +427,10 @@ function load(){
   phase=savedDraft.phase;placed=savedDraft.placed;picked=Object.hasOwn(labels,savedDraft.picked)?savedDraft.picked:null;
   dirty=savedDraft.dirty===true;reveal=savedDraft.reveal===true;
   note=typeof savedDraft.note==='string'?savedDraft.note:'';
+  if(date>=spellingStart){
+   marks=Object.fromEntries(['order','role','spelling'].filter(k=>typeof savedDraft.marks?.[k]==='boolean').map(k=>[k,savedDraft.marks[k]]));
+   spellingShown=savedDraft.spellingShown===true;
+  }
   render();return;
  }
  setPhase(allowed[0]);
@@ -386,10 +442,62 @@ function rotateIndices(n,seed){
 function shell(title){clearDrag?.();clearDrag=null;screen.replaceChildren(button(backLabel,back),make('h2',title));}
 function saveAnswer(){
  try{root.localStorage.removeItem(draftPrefix+state.id);}catch(_){}
+ if(date>=spellingStart){
+  state.grades??=[];
+  state.grades[state.answers.length]=Object.keys(marks).length?{...marks}:null;
+ }
  state.answers.push(!dirty);
  saveRun(state);
  put(activePrefix+state.date,state.id);
  load();show(screen.id);void sync();
+}
+function mark(key,correct){
+ if(date<spellingStart)return;
+ if(key==='order'&&correct===false){marks.order=false;return;}
+ if(!Object.hasOwn(marks,key))marks[key]=correct;
+}
+function spellingTask(){return spellingDeck(date,batch).get(q.id);}
+function reviewOwner(){return state?.owner||owner||'device';}
+function getReviews(){const found=json(get(spellingReviewKey+reviewOwner()));return Array.isArray(found)?found.filter(x=>Object.hasOwn(spellWords,x?.word)&&/^\d{4}-\d{2}-\d{2}$/.test(x.due)).slice(0,30):[];}
+function rememberSpelling(task){
+ const due=new Date(Date.parse(date+'T00:00:00Z')+2*86400000).toISOString().slice(0,10);
+ const prior=getReviews();
+ if(!prior.some(x=>x.word===task.word))put(spellingReviewKey+reviewOwner(),JSON.stringify([...prior,{word:task.word,due}].slice(-30)));
+}
+function renderRecall(container){
+ const due=getReviews().find(x=>x.due<=date);if(!due)return;
+ const [,,sentence,meaning]=spellWords[due.word];
+ const box=make('section',null,'ts-order-spelling');
+ const input=make('input');input.type='text';input.autocomplete='off';input.spellcheck=false;input.setAttribute('autocorrect','off');input.setAttribute('autocapitalize','off');input.setAttribute('aria-label','答えの英単語');input.lang='en';
+ const feedback=make('p');feedback.setAttribute('role','status');
+ box.append(make('h3','スペルの復習（任意・1語）'),make('p',meaning),make('p',sentence),input,button('スペルを確認',()=>{
+  const entered=input.value.trim();if(!entered){feedback.textContent='英単語を１語書こう。';return;}
+  const correct=entered.toLowerCase()===due.word.toLowerCase();
+  feedback.textContent=correct?'正解：'+due.word:'正しいつづり：'+due.word;
+  if(correct)put(spellingReviewKey+reviewOwner(),JSON.stringify(getReviews().filter(x=>x.word!==due.word)));
+ }),feedback);
+ container.append(box);
+}
+function renderSpelling(task){
+ const box=make('section',null,'ts-order-spelling');
+ box.append(make('h3','スペルを1語だけ確認'));
+ box.append(make('p','意味：'+task.meaning),make('p',q.en.map(piece=>piece.split(' ').map(w=>w===task.word?'___':w).join(' ')).join(' ')+'.'));
+ if(spellingShown){
+  const feedback=make('p',(marks.spelling?'正解：':'正しいつづり：')+task.word,'ts-role-status');feedback.setAttribute('role','status');box.append(feedback);
+ }else{
+  const options=[task.word,...task.variants], offset=(q.id+state.answers.length+Number(date.slice(-2)))%3;
+  for(let i=0;i<3;i++){
+   const word=options[(i+offset)%3], b=button(word,()=>{
+    spellingShown=true;
+    mark('spelling',word===task.word);
+    if(!marks.spelling)rememberSpelling(task);
+    stash();render();screen.querySelector('.ts-order-spelling')?.focus({preventScroll:true});
+   });
+   b.lang='en';box.append(b);
+  }
+  box.append(button('スペルは飛ばして次へ',saveAnswer));
+ }
+ box.tabIndex=-1;screen.append(box);
 }
 function announce(message){note=message;stash();render();screen.querySelector('[role=status]')?.focus({preventScroll:true});}
 function renderBoard(pieces){
@@ -512,12 +620,17 @@ orderStyle.textContent=`
 #ts-role-daily [data-order-drop="end"],#ts-role-daily [data-order-drop="bank"]{background:#d9f3e9}
 #ts-role-daily .ts-order-source{opacity:.45}
 #ts-role-daily .ts-order-mode{font-size:.85rem;min-height:44px}
+#ts-role-daily .ts-order-spelling{padding:12px;margin:10px 0;border:1px solid #95a6bb;border-radius:10px;background:#f5fafc}
+#ts-role-daily .ts-order-spelling button,#ts-role-daily .ts-order-spelling input{min-height:44px;max-width:100%;margin:4px}
 .ts-order-ghost{position:fixed;transform:translate(-50%,-125%);z-index:2147483647;pointer-events:none;padding:8px 12px;border-radius:8px;background:#195e50;color:white;box-shadow:0 2px 8px #0004;max-width:85vw;overflow-wrap:anywhere}
 `;
 document.head.append(orderStyle);
 function render(){
  shell('毎日の語順ドリル');
  p('今日の '+(state.answers.length+1)+'／'+count+'問　｜　'+(q.forward?'日本語 → 英語':'英語 → 日本語'),'ts-role-help');
+ if(date>=spellingStart&&state.answers.length===0&&getReviews().some(x=>x.due<=date)){
+  const details=make('details');details.append(make('summary','前に迷ったスペルを1語復習（任意）'));renderRecall(details);screen.append(details);
+ }
  if(q.forward){
   p(japanese(q),'ts-role-prompt');
   p(phase==='bridge'?'① 日本語の語句を英語の順に置こう。この練習では時・場所のまとまりは文の骨組みのあとに。':'② 同じ文を英語にしよう。この練習では時・場所のまとまりは文の骨組みのあとに。','ts-role-help');
@@ -526,6 +639,12 @@ function render(){
   p('英語の意味どおり、自然な日本語に。動作・状態を述べる語句は最後に。','ts-role-help');
  }
  if(reveal){
+  const task=spellingTask(), canSpell=task&&note==='語順も役割も正解。';
+  if(canSpell&&!spellingShown){
+   p('語順も役割も正解。スペルは別に採点します。','ts-role-status');
+   renderSpelling(task);return;
+  }
+  if(canSpell)renderSpelling(task);
   if(placed.length)p('あなたが並べた順：'+placed.map(i=>(phase==='en'?q.en:q.ja)[i]).join(' ／ '),'ts-role-help');
   h('見本の文の骨組み');
   p(q.en.map((x,i)=>x+'［'+labels[q.code[i]]+'］').join(' ／ '),'ts-role-help');
@@ -534,12 +653,14 @@ function render(){
   p(topic+'：'+idea,'ts-role-help');
   screen.append(button(state.answers.length+1===count?'今日の結果を見る':'次の問題へ',saveAnswer,true));
  }else{
-  const pieces=phase==='en'?q.en:q.ja;
+  const task=phase==='en'?spellingTask():null;
+  const visibleEnglish=task?q.en.map(part=>part.split(' ').map(word=>word===task.word?'［'+task.meaning+'］':word).join(' ')):q.en;
+  const pieces=phase==='en'?visibleEnglish:q.ja;
   renderBoard(pieces);
   if(phase==='bridge')p(q.code.split('').map(c=>labels[c]).join(' → '),'ts-role-help');
   const roleIx=[...new Set(q.code)].map(c=>q.code.indexOf(c))[(state.answers.length+Math.floor(Date.parse(date+'T00:00:00Z')/86400000))%new Set(q.code).size];
   if(phase!=='bridge'){
-   h('英文の「'+q.en[roleIx]+'」の役割は？');
+   h('英文の「'+visibleEnglish[roleIx]+'」の役割は？');
    if(phase==='ja')p('日本語を並べたら、上の英文に戻って役割を選ぼう。','ts-role-help');
    const options=make('div',null,'ts-role-pool ts-role-palette');
    for(const [c,name] of Object.entries(labels)){
@@ -549,9 +670,11 @@ function render(){
   }
   screen.append(button('答え合わせ',()=>{
    if(placed.length!==pieces.length)return announce('まず、すべての語句を置こう。');
-   if(!check(q,phase,placed)){dirty=true;return announce(phase==='ja'?'まず主語を見つけ、何をしたか・どんな状態だったかを表す語を文末に。時の語句は文末の語より前に置こう。':'誰が・どうする、の順と、「何を」「いつ」の位置を見直そう。');}
+   if(!check(q,phase,placed)){mark('order',false);dirty=true;return announce(phase==='ja'?'まず主語を見つけ、何をしたか・どんな状態だったかを表す語を文末に。時の語句は文末の語より前に置こう。':'誰が・どうする、の順と、「何を」「いつ」の位置を見直そう。');}
    if(phase==='bridge'){setPhase('en');show(screen.id);return;}
+   mark('order',true);
    if(!picked)return announce('語順は合っています。語句の役割も選ぼう。');
+   mark('role',picked===q.code[roleIx]);
    if(picked!==q.code[roleIx]){dirty=true;return announce('語順は合っています。役割のヒント：'+gloss[q.code[roleIx]]);}
    note='語順も役割も正解。';reveal=true;stash();render();screen.querySelector('[role=status]')?.focus({preventScroll:true});
   },true));
@@ -563,6 +686,13 @@ function render(){
 function results(){
  shell('今日の語順ドリル完了');
  p('20問に取り組みました。最初から自力でできたのは '+state.answers.filter(Boolean).length+'／20問。');
+ if(date>=spellingStart){
+  for(const [key,label] of [['order','語順'],['role','文の役割'],['spelling','スペル']]){
+   const [right,total]=splitScore(state.grades,key);
+   p(label+'：'+(total?right+'／'+total+'（初回、判定したものだけ）':'判定なし'),'ts-role-help');
+  }
+  renderRecall(screen);
+ }
  p('明日は別の20問。もう一度練習しても、今回の結果は残ります。','ts-role-help');
  screen.append(syncLine(),button('今日の20問をもう一度',()=>{
   state=makeRun(date);batch=deck(date,state.revision);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);

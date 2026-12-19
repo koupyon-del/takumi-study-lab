@@ -103,3 +103,30 @@ const neg=newDays.slice(0,2).map((d,j)=>({study_date:d,bank_revision:revisionFor
 assert.deepEqual(reviewTopics([...neg,neg[0],{...neg[1],study_date:'2026-12-16',bank_revision:'legacy-v1'}]).map(x=>[x.topic,x.checkDays,x.attempted,x.priority]),[['negative',2,2,true]]);
 assert.equal(reviewTopics(neg.slice(0,1))[0].priority,false);
 console.log('120 items; stable legacy IDs, daily rotation, 2 directions, natural order and private study grouping OK');
+
+{
+ const {spellingDeck,splitScore}=require('./english-daily-order-v1.js');
+ assert.equal(spellingDeck('2026-12-19',deck('2026-12-19')).size,0);
+ assert.deepEqual([...spellingDeck('2026-12-20',deck('2026-12-20')).values()].map(t=>t.word).sort(),['beautiful','excited','station']);
+ for(let i=0;i<84;i++){
+  const date=new Date(Date.UTC(2026,11,20+i)).toISOString().slice(0,10);
+  const set=deck(date), spelling=spellingDeck(date,set);assert.equal(spelling.size,3,date);
+  for(const [id,t] of spelling){
+   const q=set.find(q=>q.id===id);
+   assert.ok(q.forward&&q.en.flatMap(x=>x.split(' ')).includes(t.word));
+   assert.equal(new Set([t.word,...t.variants]).size,3);
+   assert.ok(t.recall.includes('___')&&t.translation);
+  }
+ }
+ const grades=[{order:true,role:true,spelling:false},{order:false,role:true},null];
+ assert.deepEqual(splitScore(grades,'order'),[1,2]);
+ assert.deepEqual(splitScore(grades,'role'),[2,2]);
+ assert.deepEqual(splitScore(grades,'spelling'),[0,1]);
+ const modern={id:'new',date:'2026-12-20',revision:revisionFor('2026-12-20'),owner:'test',answers:[true,false,false],grades,synced:0};
+ const synced=pendingRows(modern,'test');
+ assert.equal(synced[0].independent_correct,true);
+ assert.equal(synced[0].skill_marks.spelling,false);
+ assert.equal(synced[2].skill_marks,null);
+ assert.ok(!Object.hasOwn(pendingRows({...modern,date:'2026-12-19'},'test')[0],'skill_marks'));
+ console.log('Spelling: 3 unique targets/date, isolated first-attempt scores, untouched previous rows');
+}
