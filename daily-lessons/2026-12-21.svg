@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 340" role="img" aria-label="注文数が2個のとき260円、5個のとき440円。">
+<rect width="640" height="340" rx="24" fill="#f2f7fc"/>
+<g font-family="sans-serif" text-anchor="middle">
+<text x="320" y="70" font-size="33" fill="#163857" font-weight="bold">缶バッジの注文</text>
+<rect x="35" y="100" width="570" height="170" rx="16" fill="#fff"/>
+<path d="M35 185H605 M254 100V270 M427 100V270" stroke="#afc6dc" stroke-width="2"/>
+<g font-size="30" fill="#163857"><text x="145" y="153">注文数</text><text x="340" y="153">2個</text><text x="515" y="153">5個</text><text x="145" y="240">料金</text><text x="340" y="240">260円</text><text x="515" y="240">440円</text></g>
+<text x="320" y="310" font-size="26" fill="#163857">基本料 ＋ 1個ごとに同じ金額</text>
+</g></svg>
