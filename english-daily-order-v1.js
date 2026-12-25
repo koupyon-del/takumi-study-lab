@@ -262,6 +262,34 @@ function pendingRows(run,uid){
   ...(run.date>=spellingStart ? {skill_marks:run.grades?.[synced+i]||null}:{})
  }));
 }
+// Rebuild only contiguous, validated answers received by the authenticated account.
+// An empty server result must never be described as a completed sync.
+function cloudRuns(rows,uid,d){
+ const grouped=new Map();
+ for(const r of rows||[]){
+  if(r.user_id!==uid||r.study_date!==d||!r.run_id)continue;
+  const group=grouped.get(r.run_id)||[];group.push(r);grouped.set(r.run_id,group);
+ }
+ const found=[];
+ for(const [id,group] of grouped){
+  group.sort((a,b)=>a.question_no-b.question_no);
+  const revision=group[0].bank_revision;
+  if(!['legacy-v1',legacyRevision,expandedRevision].includes(revision))continue;
+  const items=deck(d,revision),answers=[],grades=[];
+  for(const row of group){
+   const i=answers.length;
+   if(i>=count||row.question_no!==i+1||row.bank_revision!==revision||row.bank_item!==items[i].id||typeof row.independent_correct!=='boolean')break;
+   answers.push(row.independent_correct);grades.push(row.skill_marks||null);
+  }
+  if(answers.length)found.push({id,date:d,revision,owner:uid,answers,grades,synced:answers.length,receivedAt:group[0].received_at||''});
+ }
+ return found.sort((a,b)=>b.answers.length-a.answers.length||String(b.receivedAt).localeCompare(String(a.receivedAt)));
+}
+function matchingPrefix(local,remote){
+ if(!remote||local.revision!==remote.revision||local.date!==remote.date)return 0;
+ let n=0;while(n<local.answers.length&&n<remote.answers.length&&local.answers[n]===remote.answers[n])n++;
+ return n;
+}
 // Offline tutor helper. Pass one learner's first run per date from the authorized sync.
  // A false first-pass flag is not an observed wrong answer: it also includes viewing/skipping.
 function reviewTopics(records){
@@ -286,7 +314,7 @@ function reviewTopics(records){
  })).sort((a,b)=>Number(b.priority)-Number(a.priority)||b.checkDays-a.checkDays||
   b.distinctNonIndependent-a.distinctNonIndependent||a.topic.localeCompare(b.topic));
 }
-if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,expandedRows,revisionFor,skill,skillTexts,reviewTopics,validRun,pendingRows,moveTile,spellingDeck,splitScore};return;}
+if(typeof module==='object'&&module.exports){module.exports={deck,model,check,labels,rows,expandedRows,revisionFor,skill,skillTexts,reviewTopics,validRun,pendingRows,moveTile,spellingDeck,splitScore,cloudRuns,matchingPrefix};return;}
 const wrap=document.querySelector('.wrap');
 if(!wrap||typeof show!=='function')return;
 const make=(tag,text,cls)=>{const el=document.createElement(tag); if(text)el.textContent=text;if(cls)el.className=cls;return el;};
@@ -296,10 +324,10 @@ let tapMode=false, clearDrag=null, marks={}, spellingShown=false;
 const spellingReviewKey=key+':spelling-review:';
 const draftPrefix=key+':draft:';
 const runPrefix=key+':run:', activePrefix=key+':active:', migratedKey=key+':legacy-copied';
-let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer;
+let owner=null, authKnown=false, flight=false, rerun=false, lastSync='', retryTimer, storageProblem=false, replayId=null;
 const client=typeof sb!=='undefined'?sb:null;
 function get(k){try{return root.localStorage.getItem(k);}catch(_){return null;}}
-function put(k,v){try{root.localStorage.setItem(k,v);return true;}catch(_){return false;}}
+function put(k,v){try{root.localStorage.setItem(k,v);return true;}catch(_){storageProblem=true;return false;}}
 function json(value){try{return JSON.parse(value);}catch(_){return null;}}
 function legacy(){
  const old=json(get(key));
@@ -357,6 +385,48 @@ function paintSync(message){
  lastSync=message;
  for(const el of document.querySelectorAll('[data-daily-order-sync]'))el.textContent=message;
 }
+async function readCloud(uid,d){
+ const {data,error}=await client.from('daily_order_answers')
+  .select('user_id,study_date,run_id,question_no,bank_item,bank_revision,independent_correct,skill_marks,received_at')
+  .eq('user_id',uid).eq('study_date',d).order('question_no');
+ if(error)throw error;
+ return cloudRuns(data,uid,d);
+}
+function restoreCloud(runs,uid,d){
+ // Merge only the same owner's compatible prefix; never replace a conflicting local answer.
+ for(const remote of runs){
+  const local=getRun(remote.id);
+  if(local&&(local.owner&&local.owner!==uid||matchingPrefix(local,remote)!==Math.min(local.answers.length,remote.answers.length)))continue;
+  saveRun({...remote,replay:local?.replay===true});
+ }
+ let active=getRun(get(activePrefix+d));
+ if(active?.owner&&active.owner!==uid)active=null;
+ const visible=state?.date===d;
+ if(visible&&state.owner&&state.owner!==uid)return;
+ // An intentional new attempt is not an accidental reset.
+ if(active?.replay===true||active?.id===replayId||visible&&(state.id===replayId||state.replay===true))return;
+ const candidate=(active&&runs.find(r=>r.id===active.id))||(!active?.answers.length?runs[0]:null);
+ if(!candidate)return;
+ if(active&&active.answers.length&&matchingPrefix(active,candidate)!==Math.min(active.answers.length,candidate.answers.length))return;
+ const restored=getRun(candidate.id)||candidate;
+ if(!visible){
+  put(activePrefix+d,restored.id);
+ }else if((state.id===restored.id&&restored.answers.length>state.answers.length||!state.answers.length)&&!placed?.length&&!picked&&!dirty&&!reveal){
+  state=restored;batch=deck(d,state.revision);put(activePrefix+d,state.id);load();
+ }
+}
+function reportSync(runs,d){
+ let active=state?.date===d?state:getRun(get(activePrefix+d));
+ if(active?.owner&&active.owner!==owner)active=null;
+ const local=active?.answers.length||0, own=active&&runs.find(r=>r.id===active.id);
+ const confirmed=active?matchingPrefix(active,own):0;
+ const best=runs[0]?.answers.length||0;
+ const suffix=storageProblem?'（端末保存に問題あり）':'';
+ if(local>confirmed){paintSync('語順ドリル：'+d+'　端末 '+local+'/20・クラウド '+confirmed+'/20、未送信あり'+suffix);return;}
+ if(!local&&!best){paintSync('語順ドリル：'+d+'　クラウド 0/20（本日の解答記録なし）'+suffix);return;}
+ if(active?.replay&&confirmed<best){paintSync('語順ドリル：'+d+'　今回 '+confirmed+'/20・以前の取組 '+best+'/20 保存確認済み'+suffix);return;}
+ paintSync('語順ドリル：'+d+'　クラウド '+Math.max(confirmed,best)+'/20 保存確認済み'+suffix);
+}
 async function sync(){
  if(!client)return;
  if(flight){rerun=true;return;}
@@ -365,15 +435,22 @@ async function sync(){
   const {data,error}=await client.auth.getSession();
   if(error)throw error;
   owner=data?.session?.user?.id||null;authKnown=true;
-  if(!owner){paintSync('語順ドリル：未ログイン。この端末に保存');return;}
-  const uid=owner;
+  if(!owner){paintSync('語順ドリル：未ログイン。'+(storageProblem?'端末保存にも問題があります':'この端末に保存'));return;}
+  const uid=owner,d=day();
   importLegacy();
-  // Include the visible run if localStorage is full or unavailable.
+  let verified=await readCloud(uid,d), sent=false;
+  const verifiedById=new Map(verified.map(r=>[r.id,r]));
   const map=new Map(allRuns().map(run=>[run.id,run]));
-  if(state?.answers.length&&!map.has(state.id))map.set(state.id,state);
+  if(state?.answers.length&&(!map.has(state.id)||state.answers.length>map.get(state.id).answers.length))map.set(state.id,{...state});
   for(const run of map.values()){
    if(run.owner&&run.owner!==uid)continue;
    if(!run.owner){run.owner=uid;saveRun(run);if(state?.id===run.id)state.owner=uid;}
+   if(run.date===d){
+    // The server, not a cached local 'synced' counter, determines which answers to resend.
+    const remote=verifiedById.get(run.id),prefix=matchingPrefix(run,remote);
+    if(remote&&prefix<Math.min(run.answers.length,remote.answers.length))throw Error('Conflicting saved answers');
+    run.synced=prefix;
+   }
    const batch=pendingRows(run,uid);
    if(!batch.length)continue;
    paintSync('語順ドリル：クラウドに保存中…');
@@ -381,14 +458,18 @@ async function sync(){
     onConflict:'user_id,study_date,run_id,question_no',ignoreDuplicates:true
    });
    if(failure)throw failure;
-   run.synced=batch.at(-1).question_no;
-   saveRun(run);
-   if(state?.id===run.id)state.synced=Math.max(state.synced||0,run.synced);
+   sent=true;
+   if(run.date!==d){run.synced=batch.at(-1).question_no;saveRun(run);}
   }
+  if(sent)verified=await readCloud(uid,d);
+  restoreCloud(verified,uid,d);
   clearTimeout(retryTimer);
-  paintSync('語順ドリル：クラウド同期済み');
+  reportSync(verified,d);
+  // A server read that still lacks unsent current rows is not success.
+  const active=state?.date===d?state:getRun(get(activePrefix+d));
+  if(active&&(!active.owner||active.owner===uid)&&active.answers.length>matchingPrefix(active,verified.find(r=>r.id===active.id)))retryTimer=setTimeout(sync,15000);
  }catch(_){
-  paintSync('語順ドリル：同期保留。接続が戻ると再試行します');
+  paintSync('語順ドリル：同期保留。接続が戻ると再試行します'+(storageProblem?'（端末保存にも問題あり）':''));
   clearTimeout(retryTimer);
   retryTimer=setTimeout(sync,15000);
  }finally{
@@ -628,6 +709,7 @@ document.head.append(orderStyle);
 function render(){
  shell('毎日の語順ドリル');
  p('今日の '+(state.answers.length+1)+'／'+count+'問　｜　'+(q.forward?'日本語 → 英語':'英語 → 日本語'),'ts-role-help');
+ screen.append(syncLine());
  if(date>=spellingStart&&state.answers.length===0&&getReviews().some(x=>x.due<=date)){
   const details=make('details');details.append(make('summary','前に迷ったスペルを1語復習（任意）'));renderRecall(details);screen.append(details);
  }
@@ -695,7 +777,7 @@ function results(){
  }
  p('明日は別の20問。もう一度練習しても、今回の結果は残ります。','ts-role-help');
  screen.append(syncLine(),button('今日の20問をもう一度',()=>{
-  state=makeRun(date);batch=deck(date,state.revision);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);
+  state=makeRun(date);state.replay=true;replayId=state.id;batch=deck(date,state.revision);saveRun(state);put(activePrefix+state.date,state.id);load();show(screen.id);
  }));
 }
 function mountHomeShortcut(){
