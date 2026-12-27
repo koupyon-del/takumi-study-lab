@@ -936,10 +936,28 @@ MATH.forEach((q,i)=>q.opts=[...new Set([...q.opts,...EXTRA_MATH[i]])]);
 
 function wordBank(r){const q=question(r);return [...q.a,...q.wrong.slice(0,r.level===3?4:r.level===2?3:2)];}
 function levelFor(s){return s.served>=5?3:s.served>=2?2:1;}
+const CS=typeof module!=='undefined'&&module.exports?require('./reputation.js').skillCS:window.StudyReputation.skillCS;
 const PRICE=120, KEY='study-kitchen-english-v2';
-function initial(){return {gross:0,cash:0,attempts:0,correct:0,served:0,owned:[0],store:0,mode:'english',history:[],run:null,round:0};}
-function accuracy(s){return s.attempts?Math.round(100*s.correct/s.attempts):null;}
-function canBuy(s,i){const v=STORES[i];return !s.owned.includes(i)&&s.gross>=v.need&&s.cash>=v.cost&&(accuracy(s)||0)>=v.cs;}
+function initial(){return {csVersion:2,orderCorrect:0,orderAttempts:0,roleCorrect:0,roleAttempts:0,csHistoryIncomplete:false,gross:0,cash:0,attempts:0,correct:0,served:0,owned:[0],store:0,mode:'english',history:[],run:null,round:0};}
+const skillKeys=['orderCorrect','orderAttempts','roleCorrect','roleAttempts'];
+function addSkills(s,record){for(const key of skillKeys)s[key]=(Number(s[key])||0)+(Number(record[key])||0);}
+function restore(saved){
+ const s={...initial(),...saved};
+ if(saved.csVersion!==2){
+  for(const k of skillKeys)s[k]=0;
+  let count=0;
+  for(const h of s.history){
+   if(h.mode==='english'&&h.orderAttempts>0&&h.roleAttempts>0){addSkills(s,h);h.cs=Math.round(CS(h).overall);count++;}
+  }
+  s.csHistoryIncomplete=s.served>count;
+ }
+ s.csVersion=2;return s;
+}
+function accuracy(s){const a=CS(s).overall;return a===null?null:Math.round(a);}
+function percent(n){return n===null?'—':Math.round(n)+'%';}
+function skillCSLine(s){const x=CS(s);return '語順 '+percent(x.order)+' ／ 文法 '+percent(x.grammar);}
+
+function canBuy(s,i){const v=STORES[i];return !s.owned.includes(i)&&s.gross>=v.need&&s.cash>=v.cost&&(CS(s).overall||0)>=v.cs;}
 function buy(s,i){if(!canBuy(s,i))return false;s.cash-=STORES[i].cost;s.owned.push(i);s.store=i;return true;}
 function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function createRun(s,rid){s.mode='english';if(s.run||!RECIPES[rid]||RECIPES[rid].store!==s.store||!menuOpen(s,RECIPES[rid]))return false;
@@ -973,18 +991,18 @@ function addIngredient(s,key){const r=s.run;if(!r||r.phase!=='ingredient')return
  if(r.mode==='english'&&r.roleSelection?.length){const q=question(r);r.lastReview={a:q.a,roles:q.roles,why:q.why};r.answers=r.answers||[];r.answers.push({index:r.order[r.stage],date:new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date()),first:!!(r.first&&r.roleFirst),orderCorrect:!!r.first,roleCorrect:!!r.roleFirst});}
  r.stage++;r.selection=[];r.options=null;r.first=null;r.feedback=null;r.roleFirst=null;r.roleSelection=[];r.roleFocus=0;r.roleFeedback=null;
  if(r.stage===RECIPES[r.rid].steps.length){r.phase='ready';}else{r.phase='quiz';}return true;}
-function serve(s){const r=s.run;if(!r||r.phase!=='ready')return null;let result={answers:r.answers||[],date:new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),rid:r.rid,mode:r.mode,correct:r.correct,attempts:r.attempts,misses:r.misses,orderCorrect:r.orderCorrect||0,orderAttempts:r.orderAttempts||0,roleCorrect:r.roleCorrect||0,roleAttempts:r.roleAttempts||0,sales:r.correct*PRICE,cs:Math.round(r.correct/r.attempts*100)};s.cash+=result.sales;s.gross+=result.sales;s.correct+=r.correct;s.attempts+=r.attempts;s.served++;s.round++;s.history.unshift(result);s.history=s.history.slice(0,50);s.run=null;return result;}
+function serve(s){const r=s.run;if(!r||r.phase!=='ready')return null;let result={answers:r.answers||[],date:new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Tokyo",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()),rid:r.rid,mode:r.mode,correct:r.correct,attempts:r.attempts,misses:r.misses,orderCorrect:r.orderCorrect||0,orderAttempts:r.orderAttempts||0,roleCorrect:r.roleCorrect||0,roleAttempts:r.roleAttempts||0,sales:r.correct*PRICE,cs:accuracy(r)};addSkills(s,result);s.cash+=result.sales;s.gross+=result.sales;s.correct+=r.correct;s.attempts+=r.attempts;s.served++;s.round++;s.history.unshift(result);s.history=s.history.slice(0,50);s.run=null;return result;}
 function queueCount(s){return Math.min(8,1+Math.floor(s.gross/600)+(s.served>0&&(accuracy(s)||0)>=80?1:0));}
-const API={menuOpen,pantry,wordBank,levelFor,initial,accuracy,canBuy,buy,createRun,grade,assignRole,gradeRoles,ROLE_KEYS,ROLE_NAMES,addIngredient,serve,queueCount,question,prepare,RECIPES,STORES,MATH,ENGLISH,PRICE};
+const API={restore,skillCS:CS,menuOpen,pantry,wordBank,levelFor,initial,accuracy,canBuy,buy,createRun,grade,assignRole,gradeRoles,ROLE_KEYS,ROLE_NAMES,addIngredient,serve,queueCount,question,prepare,RECIPES,STORES,MATH,ENGLISH,PRICE};
 if(typeof module!=='undefined'&&module.exports)module.exports=API;
 if(typeof document!=='undefined'){
-let state=initial(),view=typeof location!=='undefined'&&new URLSearchParams(location.search).get('page')==='grammar'?'study':'kitchen',last=null,showRecipe=false,anim=null,sceneKey='';try{const a=JSON.parse(localStorage.getItem(KEY));if(a&&Array.isArray(a.owned)&&Array.isArray(a.history))state={...state,...a};}catch(e){}
+let state=initial(),view=typeof location!=='undefined'&&new URLSearchParams(location.search).get('page')==='grammar'?'study':'kitchen',last=null,showRecipe=false,anim=null,sceneKey='';try{const a=JSON.parse(localStorage.getItem(KEY));if(a&&Array.isArray(a.owned)&&Array.isArray(a.history))state=restore(a);}catch(e){}
 if(state.run){state.run.level=state.run.level||levelFor(state);if(state.run.phase==='quiz'){state.run.options=null;state.run.selection=[];}if(state.run.phase==='roles'&&(!Array.isArray(state.run.roleSelection)||state.run.roleSelection.length!==question(state.run).roles.length))initRoleSelection(state.run);}
 const app=document.getElementById('app'),stats=document.getElementById('stats'),sceneEl=document.getElementById('scene');
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}};
 const cash=n=>Number(n).toLocaleString('ja-JP')+'円';
 const people=['👩🏻','👨🏻','🧑🏽','👩🏼','👨🏾','🧒🏻','👵🏻','🧑🏻'];
-function stat(){stats.innerHTML='<div class="stat"><span>累計売上</span><strong>'+cash(state.gross)+'</strong><small>'+state.served+'件提供</small></div><div class="stat"><span>お客さま満足度 CS</span><strong>'+(accuracy(state)===null?'—':accuracy(state)+'%')+'</strong><small>初回の正答率</small></div><div class="stat"><span>お店の資金</span><strong>'+cash(state.cash)+'</strong><small>'+state.owned.length+'店舗 営業中</small></div>';}
+function stat(){stats.innerHTML='<div class="stat"><span>累計売上</span><strong>'+cash(state.gross)+'</strong><small>'+state.served+'件提供</small></div><div class="stat"><span>お客さま満足度 CS</span><strong>'+(accuracy(state)===null?'—':accuracy(state)+'%')+'</strong><small>'+skillCSLine(state)+'</small></div><div class="stat"><span>お店の資金</span><strong>'+cash(state.cash)+'</strong><small>'+state.owned.length+'店舗 営業中</small></div>';}
 function line(){let n=queueCount(state);return '<div class="queue" aria-label="'+n+'人が行列">'+people.slice(0,n).map(p=>'<span class="person">'+p+'</span>').join('')+'<span class="counter">待ち '+n+'人</span></div>'}
 function hero(){return '<section class="hero"><div class="label" style="color:#cfe2c9">OPEN · 本日の営業</div><h1>'+STORES[state.store].name+'</h1><p>問題を解いて、おいしいお菓子を作ろう。</p><div class="awning">'+Array(12).fill('<span></span>').join('')+'</div>'+line()+'</section>';}
 function order(){
@@ -995,7 +1013,7 @@ function order(){
 function renderPrompt(){
  const r=state.run;if(!r)return '<div class="order-heading"><h2>'+STORES[state.store].name+'</h2><small>今日もおいしいお菓子を届けよう</small></div>';
  const title=anim?anim.label:r.phase==='ready'?'完成！ お客さまにお届け':r.phase==='roles'?'文の役割を選ぼう：SVOCM':question(r).p;
- return '<div class="quiz-heading"><div class="question" role="heading" aria-level="2">'+title+'</div><div class="quiz-meta"><span>初回 '+r.correct+'/'+r.attempts+'問 '+(r.mode==='english'?'完全正解':'正解')+'</span><span>'+(r.mode==='english'?(r.phase==='roles'?'② 意味のまとまりの役割':r.phase==='ingredient'?'語順と役割クリア':r.phase==='ready'?'全工程完了':'① 正しい語句を並べる'):'正しい答えを選ぶ')+'</span></div></div>';
+ return '<div class="quiz-heading"><div class="question" role="heading" aria-level="2">'+title+'</div><div class="quiz-meta"><span>'+skillCSLine(r)+'</span><span>'+(r.mode==='english'?(r.phase==='roles'?'② 意味のまとまりの役割':r.phase==='ingredient'?'語順と役割クリア':r.phase==='ready'?'全工程完了':'① 正しい語句を並べる'):'正しい答えを選ぶ')+'</span></div></div>';
 }
 function roleMap(q,values,interactive=false,focus=-1){
  return '<div class="role-map" aria-label="文の役割">'+q.a.map((word,i)=>{const val=q.roles[i]==='X'?'X':values?.[i]||'',fixed=q.roles[i]==='X';const content='<span class="role-phrase">'+word+'</span><span class="role-mark">'+(val==='X'?'導入':val||'？')+'</span>';return interactive?'<button class="role-chunk role-'+(val||'blank')+(focus===i?' role-focused':'')+'" data-rolefocus="'+i+'" '+(fixed?'disabled':'')+' aria-label="'+word+' の役割 '+(val?ROLE_NAMES[val]:'未選択')+'">'+content+'</button>':'<span class="role-chunk role-'+(val||'blank')+'">'+content+'</span>';}).join('')+'</div>';
@@ -1009,10 +1027,10 @@ function roleReview(r){
  if(!r||r.mode!=='english'||r.phase!=='ingredient'||!r.roleSelection?.length)return '';
  const q=question(r);return '<div class="role-review"><div class="role-review-title">SVOCM 正解</div>'+roleMap(q,q.roles)+ '<p>'+q.why+'</p></div>';
 }
-function skillScores(r){return r.mode==='english'&&(r.orderAttempts||r.roleAttempts)?'<div class="skill-results">語順 初回 '+(r.orderCorrect||0)+' / '+(r.orderAttempts||0)+' 問　｜　役割 初回 '+(r.roleCorrect||0)+' / '+(r.roleAttempts||0)+' 語句</div>':'';}
+function skillScores(r){return r.mode==='english'&&(r.orderAttempts||r.roleAttempts)?'<div class="skill-results"><strong>'+skillCSLine(r)+'</strong><br>語順 初回 '+(r.orderCorrect||0)+' / '+(r.orderAttempts||0)+' 問　｜　文法 初回 '+(r.roleCorrect||0)+' / '+(r.roleAttempts||0)+' 語句</div>':'';}
 function renderRun(){
  const r=state.run,rc=RECIPES[r.rid];
- if(r.phase==='ready')return '<section class="panel result"><h2>'+rc.name+'　完成！</h2><div class="result-stats"><div><small>今回の売上</small><b>'+cash(r.correct*PRICE)+'</b></div><div><small>今回のCS</small><b>'+Math.round(r.correct/r.attempts*100)+'%</b></div></div>'+skillScores(r)+'<button class="primary" data-serve>お客さんに提供する</button></section>';
+ if(r.phase==='ready')return '<section class="panel result"><h2>'+rc.name+'　完成！</h2><div class="result-stats"><div><small>今回の売上</small><b>'+cash(r.correct*PRICE)+'</b></div><div><small>今回のCS</small><b>'+percent(CS(r).overall)+'</b></div></div>'+skillScores(r)+'<button class="primary" data-serve>お客さんに提供する</button></section>';
  if(r.phase==='roles')return roleQuiz(r);
  if(r.phase!=='quiz')return '<div class="action-ticket" role="status">調理の準備をしています…</div>';
  prepare(r);const q=question(r);let info='<section class="answer-tray"><div class="answer-label">'+(r.mode==='english'?'① 語順を組み立てる':'答えを選ぶ')+' <span>Lv.'+(r.level||1)+'</span></div>';
@@ -1021,9 +1039,9 @@ function renderRun(){
  if(r.feedback&&!r.feedback.ok)info+='<div class="alert bad" role="status">もう一度！ '+r.feedback.text+'</div>';
  return info+(r.mode==='english'?previousReview(r):'')+'</section>';
 }
-function result(){return '<section class="panel result"><div class="label">GOOD JOB</div><div class="art">'+RECIPES[last.rid].icon+'</div><h2>ご注文ありがとうございました！</h2><p class="muted">商品を提供しました。'+(last.cs>=80?'お客さまが喜び、行列も増えたよ！':'次は間違えた問題を生かそう。')+'</p><div class="result-stats"><div>今回の売上<b>'+cash(last.sales)+'</b></div><div>今回のCS<b>'+last.cs+'%</b></div></div><p>初回正解 '+last.correct+' / '+last.attempts+'問</p>'+skillScores(last)+'<button class="primary" data-next>次の注文へ</button><button class="secondary" data-nav="stores" style="width:100%;margin-top:8px">出店状況を見る</button></section>'+hero()}
+function result(){return '<section class="panel result"><div class="label">GOOD JOB</div><div class="art">'+RECIPES[last.rid].icon+'</div><h2>ご注文ありがとうございました！</h2><p class="muted">商品を提供しました。'+(last.cs>=80?'お客さまが喜び、行列も増えたよ！':'次は間違えた問題を生かそう。')+'</p><div class="result-stats"><div>今回の売上<b>'+cash(last.sales)+'</b></div><div>今回のCS<b>'+last.cs+'%</b></div></div><p>初回完答（売上） '+last.correct+' / '+last.attempts+'問</p>'+skillScores(last)+'<button class="primary" data-next>次の注文へ</button><button class="secondary" data-nav="stores" style="width:100%;margin-top:8px">出店状況を見る</button></section>'+hero()}
 function stores(){return '<section class="panel"><div class="section-head"><h2>お店を育てよう</h2><span class="badge">'+state.owned.length+' / 3店舗</span></div><p class="muted">条件は累計売上とCS。出店費用は所持資金から支払います。</p>'+STORES.map((v,i)=>{const own=state.owned.includes(i),avail=canBuy(state,i);return '<div class="store"><div class="ico">'+v.ico+'</div><div><b>'+v.name+'</b> '+(own?'<span class="badge">営業中</span>':'<span class="lock">未出店</span>')+'<small>'+v.desc+'</small>'+(!own?'<small>売上 '+cash(v.need)+'以上／CS '+v.cs+'%以上<br>出店費 '+cash(v.cost)+'</small><div class="bar"><div style="width:'+Math.min(100,state.gross/v.need*100)+'%"></div></div><button class="primary" data-buy="'+i+'" '+(!avail||state.run?'disabled':'')+'>'+(avail?'出店する':'条件達成で出店')+'</button>':'<button class="secondary" data-switch="'+i+'" '+(state.run?'disabled':'')+'>'+(state.store===i?'営業中の店舗':'この店で営業する')+'</button>')+'</div></div>'}).join('')+'</section>'}
-function report(){const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const today=state.history.filter(h=>h.date===day);return '<section class="panel"><h2>売上・学習記録</h2><p class="muted">今日 '+today.reduce((a,h)=>a+h.attempts,0)+' / 20問（提供した注文）・自力正解 '+today.reduce((a,h)=>a+h.correct,0)+'問。</p><p class="muted">累計 '+state.served+'注文／初回正答 '+state.correct+'問・'+state.attempts+'問中。売上は初回正答×120円。CSは初回の正答率。英語は語順と役割の両方が初回正解で120円。語順・役割は別々にも記録。</p>'+(!state.history.length?'<div class="alert">まだ注文がありません。厨房で一品作ってみよう！</div>':state.history.map(h=>'<div class="history-row"><div class="art">'+RECIPES[h.rid].icon+'</div><div><b>'+RECIPES[h.rid].name+'</b><small>'+(h.mode==='math'?'数学':'英語')+' · '+h.correct+'/'+h.attempts+'問 · CS '+h.cs+'%</small>'+ (h.mode==='english'&&h.roleAttempts?'<small>語順 '+h.orderCorrect+'/'+h.orderAttempts+'問・役割 '+h.roleCorrect+'/'+h.roleAttempts+'語句</small>':'')+'</div><div class="right">'+cash(h.sales)+'</div></div>').join(''))+'</section><section class="panel"><h3>記録について</h3><p class="muted">この端末のブラウザに保存しています。Study Labの公式学習記録とは別です。</p></section>'}
+function report(){const day=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());const today=state.history.filter(h=>h.date===day);return '<section class="panel"><h2>売上・学習記録</h2><p class="muted">今日 '+today.reduce((a,h)=>a+h.attempts,0)+' / 20問（提供した注文）・初回完答 '+today.reduce((a,h)=>a+h.correct,0)+'問。</p><p class="muted">累計 '+state.served+'注文／初回完答 '+state.correct+'問・'+state.attempts+'問中。売上は今まで通り、両方初回正解で120円。CSは語順の初回正答率（文単位）と文法の初回正答率（語句単位）を50%ずつ評価。訂正しても初回点は変わりません。</p><p class="muted">総合CS '+percent(CS(state).overall)+' ／ '+skillCSLine(state)+'</p>'+(state.csHistoryIncomplete?'<p class="muted">旧記録のうち採点内訳が残っている注文からCSを集計しています。過去の売上と店舗はそのままです。</p>':'')+''+(!state.history.length?'<div class="alert">まだ注文がありません。厨房で一品作ってみよう！</div>':state.history.map(h=>'<div class="history-row"><div class="art">'+RECIPES[h.rid].icon+'</div><div><b>'+RECIPES[h.rid].name+'</b><small>'+(h.mode==='math'?'数学':'英語')+' · '+h.correct+'/'+h.attempts+'問完答 · CS '+(h.mode==='english'&&h.orderAttempts&&h.roleAttempts?accuracy(h):h.cs)+'%</small>'+ (h.mode==='english'&&h.roleAttempts?'<small>'+skillCSLine(h)+'（語順 '+h.orderCorrect+'/'+h.orderAttempts+'問・文法 '+h.roleCorrect+'/'+h.roleAttempts+'語句）</small>':'')+'</div><div class="right">'+cash(h.sales)+'</div></div>').join(''))+'</section><section class="panel"><h3>記録について</h3><p class="muted">この端末のブラウザに保存しています。Study Labの公式学習記録とは別です。</p></section>'}
 // The animated illustration and interactive HUD share one game viewport.
 // Refresh only the HUD when the player taps a word or retries a question.
 function renderScene(){

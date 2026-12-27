@@ -646,3 +646,22 @@ body{background:radial-gradient(ellipse at center top,#fffaf1,#f5e7d7 60%,#e9e3c
  .gc-groups{gap:3px}.gc-groups button{font-size:11px;padding:6px 2px}.gc-practice-actions button{font-size:12px;padding:7px 4px}
  .gc-small-progress,.gc-progress-text{font-size:12px!important}.gc-example{padding:8px}
 }
+
+/* Larger, darker answer text; preserve the animated kitchen and allow natural wrapping. */
+#scene.playing .scene-hud .float-word,
+#scene.playing .scene-hud .float-word:nth-child(n),
+#scene .scene-hud .slotbar .word{
+ font-size:clamp(20px,4.9vw,24px);font-weight:700;color:#302d29;line-height:1.35;
+ letter-spacing:.015em;min-height:48px;padding:9px 12px;max-width:100%;white-space:normal;overflow-wrap:anywhere;
+}
+#scene.playing .scene-hud .bank{gap:10px 8px}
+#scene.playing .scene-hud .choice-orb{font-size:20px;color:#302d29}
+#scene .role-phrase,.role-map .role-phrase{font-size:19px;color:#302d29;line-height:1.4}
+#scene .role-mark{font-size:16px}
+#scene .role-key b,.gc-options b{font-size:26px}
+#scene .role-key small,.gc-options small{font-size:13px}
+#scene .role-key,.gc-options button{min-height:56px}
+.gc-options.pattern-options b{font-size:18px}
+.gc-chip{font-size:18px}
+.skill-results strong{font-size:16px}
+#stats .stat small{line-height:1.45;overflow-wrap:anywhere}
