@@ -1,0 +1,96 @@
+*{box-sizing:border-box}html{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#29362c;background:#f6f3e9}body{margin:0}button,a{font:inherit;color:inherit;touch-action:manipulation}button{cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}button:focus-visible,a:focus-visible{outline:3px solid #e3a14c;outline-offset:2px}.shell{max-width:1000px;margin:auto;padding:12px 12px 25px;--accent:#263e34;--light:#eef1e6;--gold:#bc9559}.shell.festival{--accent:#933d31;--light:#fff1df;--gold:#db9736}header{display:flex;align-items:center;justify-content:space-between;margin:4px 0 12px}.kicker{letter-spacing:.15em;font-size:12px;font-weight:900;color:var(--accent)}h1{margin:0;font-size:clamp(21px,5vw,32px);font-weight:900}h2{font-size:20px;margin:0 0 10px}h3{font-size:17px;margin:0 0 8px}p{line-height:1.65}.private{font-size:13px;border-radius:30px;padding:5px 10px;background:var(--light);font-weight:800;color:var(--accent)}.district,.tabs,.stats{display:grid;gap:6px;margin-bottom:10px}.district{grid-template-columns:repeat(3,1fr)}.district a,.tabs button{border:1px solid #d5d9cc;background:#fff;border-radius:11px;text-align:center;font-weight:800;padding:8px 3px;line-height:1.35;font-size:clamp(12px,3.15vw,15px);text-decoration:none}.district a[aria-current],.tabs button.active{background:var(--accent);color:#fff;border-color:var(--accent)}.tabs{grid-template-columns:repeat(4,1fr)}.stats{grid-template-columns:repeat(3,1fr)}.stat{background:#fff;border:1px solid #ddd9c9;border-radius:14px;padding:9px;min-width:0}.stat small{display:block;color:#666b5e;font-size:12px}.stat b{font-size:clamp(17px,4.5vw,25px);display:block;color:var(--accent)}.panel{background:white;border:1px solid #d8d9ca;border-radius:19px;padding:15px;margin:12px 0}.intro{color:#fff;background:var(--accent);border-radius:18px;padding:15px}.intro p{margin:4px 0 0;color:#fbf3dc}.stage{position:relative;border:1px solid #cbc7ad;border-radius:18px;overflow:hidden;background:#fff;isolation:isolate}.prompt{position:relative;padding:10px 13px;border-bottom:2px solid #d9c49f;background:rgba(255,253,245,.98);z-index:5}.prompt small{display:block;font-weight:800;color:var(--accent);font-size:12px;margin-bottom:4px}.prompt h2{font-size:clamp(16px,3.8vw,20px);line-height:1.4;margin:0}.art{height:clamp(220px,47vw,420px);position:relative;overflow:hidden;background-size:cover;background-position:center 56%;isolation:isolate}.french .art{background-image:url('culinary/french.webp')}.festival .art{background-image:url('culinary/festival.webp')}.art::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff00 56%,#1a1a121b)}.line{position:absolute;left:9px;top:12px;display:flex;gap:2px;align-items:center;z-index:2;border-radius:13px;padding:4px 7px;background:#fff9e9e8;max-width:94%;box-shadow:0 2px 8px #0002}.line img{width:clamp(23px,5vw,38px);height:clamp(33px,7vw,54px);object-fit:contain;animation:bob 2.3s infinite ease-in-out;animation-delay:calc(var(--i)*.2s)}.line b{color:var(--accent);font-size:13px;margin-left:4px;white-space:nowrap}.chef{position:absolute;left:13%;bottom:13%;width:clamp(95px,24%,205px);height:65%;object-fit:contain;filter:drop-shadow(0 5px 4px #0003);animation:chef 3s infinite ease-in-out;z-index:2}.dish{position:absolute;left:49%;bottom:7%;width:42%;max-width:350px;transform-origin:50% 72%;filter:drop-shadow(0 5px 4px #0005);z-index:3;animation:appear .65s ease-out}.dish svg{width:100%;height:auto;display:block}.food-label{position:absolute;right:10px;bottom:10px;font-size:14px;font-weight:850;background:#fffdf3e8;padding:6px 10px;border-radius:10px;color:var(--accent);z-index:4}.steam{position:absolute;left:64%;bottom:29%;height:60px;width:64px;z-index:4;pointer-events:none}.steam i{position:absolute;bottom:0;width:15px;height:36px;border-radius:100%;border-left:3px solid #fff9;animation:steam 1.7s infinite ease-in-out;left:calc(var(--n)*20px);animation-delay:calc(var(--n)*.38s)}.stage.cooking .chef{animation:chop .4s infinite alternate}.stage.cooking .dish{animation:toss .9s infinite}.stage.cooking .steam i{animation-duration:.7s}.stage.cooking .food-label{animation:bob .65s infinite}.progress{display:flex;gap:4px;margin:10px 0 0}.progress i{height:6px;flex:1;border-radius:6px;background:#e4e6d9}.progress .done{background:#5b9764}.progress .now{background:var(--gold)}.instrument{position:relative;padding:13px 11px;background:#fffefa;z-index:5}.instrument-head{display:flex;justify-content:space-between;align-items:center;gap:6px;font-weight:800;color:var(--accent);font-size:14px}.hint{font-size:13px;color:#6f6b5c;margin:6px 0}.slotbar{border-radius:12px;background:var(--light);border:1px dashed var(--gold);padding:8px;min-height:56px;display:grid;gap:5px;margin:8px 0}.slot{display:flex;align-items:center;text-align:left;gap:8px;border:1px solid #d0d8c7;background:#fff;padding:9px;border-radius:10px;line-height:1.35;font-size:15px}.slot b{border-radius:20px;background:var(--accent);color:#fff;min-width:23px;height:23px;display:grid;place-items:center;font-size:12px}.slot span{flex:1}.slot i{font-style:normal;color:#666}.bank{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.option{min-width:0;border:1px solid #d1c8b2;border-radius:12px;background:#fff;padding:10px 8px;min-height:52px;line-height:1.4;font-size:clamp(13px,3.35vw,16px);font-weight:700;text-align:left;overflow-wrap:anywhere;box-shadow:0 2px 0 #ddd4bf;animation:float 4s infinite ease-in-out;animation-delay:calc(var(--i)*.22s)}.option.used{opacity:.2;animation:none;visibility:hidden}.actions{display:flex;gap:7px;margin-top:12px}.actions>*{flex:1}.primary,.secondary{border-radius:13px;font-size:15px;font-weight:850;padding:11px 12px;min-height:45px}.primary{border:0;background:var(--accent);color:white}.secondary{border:1px solid #d2d6c9;background:white;color:var(--accent)}.feedback{padding:10px;border-radius:12px;margin:10px 0;background:#f8e5da;line-height:1.6;font-size:14px;color:#683324}.feedback.good{background:#e8f2e5;color:#285f35}.diagram{margin:4px 0 8px;display:grid;place-items:center;background:#f8f8f0;border-radius:9px;padding:4px}.diagram svg{width:min(100%,300px);height:135px}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.menu button{background:#fffdf5;border:1px solid #dad0b8;border-radius:14px;padding:9px;display:grid;gap:4px;text-align:left;font-size:15px}.menu svg{width:100%;height:90px;object-fit:contain}.menu small{font-size:12px;color:#686c61}.menu b{font-size:16px}.count{font-size:13px;color:#5d6359}.label{display:inline-block;padding:4px 8px;background:var(--light);border-radius:10px;color:var(--accent);font-weight:800;font-size:12px}.topic-grid{display:flex;gap:6px;flex-wrap:wrap}.topic-grid button{border:1px solid #d5d7cc;background:#fff;border-radius:14px;padding:9px 12px;font-weight:750;font-size:14px}.topic-grid button.active{background:var(--accent);color:#fff}.lesson{border-left:4px solid var(--gold);padding:8px 12px;margin:14px 0;background:#faf8ef;border-radius:0 12px 12px 0}.lesson p{margin:6px 0;font-size:15px}.lesson ol{padding-left:22px;line-height:1.7;font-size:15px}.lesson .wrong{color:#833b2e}.record{display:flex;justify-content:space-between;gap:4px;padding:12px 0;border-bottom:1px solid #e3e1d6;font-size:14px}.record b{color:var(--accent)}.meter{height:9px;border-radius:9px;background:#e5e5d7;overflow:hidden;margin:8px 0}.meter div{height:100%;background:#599061}.result{text-align:center}.result b{font-size:24px}.result svg{width:150px}.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.summary-grid>div{background:var(--light);padding:11px;border-radius:12px}footer{color:#6f7468;font-size:12px;text-align:center;padding:12px 0}details{padding:8px 0}summary{font-weight:800;color:var(--accent);cursor:pointer}details p{font-size:14px;margin:6px 0}@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}@keyframes chef{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(2deg) translateY(-4px)}}@keyframes steam{0%{transform:translateY(9px) scale(.7);opacity:.16}60%{opacity:.7}100%{transform:translateY(-23px) scale(1.3);opacity:0}}@keyframes chop{from{transform:rotate(-4deg) translateY(-2px)}to{transform:rotate(5deg) translateY(5px)}}@keyframes toss{0%,100%{transform:scale(1) translateY(0) rotate(0)}45%{transform:scale(1.04) translateY(-24px) rotate(-6deg)}65%{transform:scale(1.04) translateY(-18px) rotate(5deg)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px)}}@keyframes appear{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1)}}@media(min-width:700px){.shell{padding:20px}.bank{grid-template-columns:repeat(3,1fr)}.menu{grid-template-columns:repeat(3,1fr)}.instrument{padding:19px}.art{height:390px}.prompt{padding:14px 20px}.panel{padding:21px}}@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;scroll-behavior:auto!important}}
+
+/* Two restaurants with independent visual identities, not pastry recolours. */
+.french{--accent:#253c30;--light:#f3efdf;--gold:#bb9862;background:linear-gradient(180deg,#f8f4e8,#eeebdf 74%,#f7f3e8);border-radius:24px}
+.french header{border-bottom:1px solid #c2a878;padding:8px 8px 12px}
+.french header h1{font-family:Georgia,"Noto Serif JP","Yu Mincho",serif;font-weight:800;letter-spacing:.025em;color:#243c30}
+.french .kicker{font-family:Georgia,serif;letter-spacing:.24em;color:#8a6d37}
+.french .stage{border:2px solid #bba36a;box-shadow:0 4px 14px #574a2820}
+.french .prompt{background:#fbf6e7;border-bottom:2px solid #bda778}
+.french .tabs button.active,.french .district a[aria-current]{border:1px solid #c3ad75;box-shadow:inset 0 0 0 2px #536751}
+.french .stat{border:1px solid #d6c4a0;border-radius:9px;background:#fffdf7}
+.french .option{border-color:#d8c9aa;background:#fffdf7;border-radius:8px}
+.french .line{background:#fff9ebf5;border:1px solid #c4ad79;border-radius:8px;top:51px}
+.french .food-label{background:#263b31e8;color:#fff8e5;border:1px solid #c4ad79;box-shadow:0 3px 12px #17231f40;text-align:right}
+.french .food-label small{color:#f0d99f}
+.french .store-sign{color:#fff6db;background:#273d31e8;border:1px solid #c6a66b;font-family:Georgia,serif;font-size:clamp(10px,2.3vw,15px);letter-spacing:.08em}
+.french .chef{height:79%;width:32%;left:8%;bottom:6%;object-fit:contain;object-position:center bottom}
+.french .stage.cooking .chef{animation:french-work .75s infinite alternate ease-in-out}
+.french .stage.cooking .dish{animation:french-plate 1.3s infinite ease-in-out}
+.festival{--accent:#a53a2b;--light:#fff1d6;--gold:#e4ac41;background:linear-gradient(180deg,#ffebca,#fff7e7 74%);border-radius:22px}
+.festival header{border-bottom:4px solid #b74830;padding:8px 8px 11px;background:#fff4d7;border-radius:13px 13px 3px 3px}
+.festival header h1{font-weight:1000;letter-spacing:.02em;text-shadow:1px 1px #eab86a;color:#9c3026}
+.festival .kicker{color:#3a586c;letter-spacing:.08em}
+.festival .stage{border:2px solid #ad4932;box-shadow:0 4px 0 #d69e4d}
+.festival .prompt{background:#fff7e1;border-bottom:4px solid #d26635}
+.festival .tabs button.active,.festival .district a[aria-current]{background:#a63a2d;box-shadow:0 2px #6f2926;border-color:#a63a2d}
+.festival .stat{border:1px solid #e0b96e;background:#fff9e9;border-radius:12px}
+.festival .option{border-color:#d9ae69;background:#fffaf0;border-radius:12px;box-shadow:0 2px 0 #e2c38e}
+.festival .line{background:#fff2d7f5;border:2px solid #b74732;top:51px;color:#963a2b}
+.festival .store-sign{font-weight:950;letter-spacing:.05em;color:#fff8e1;background:#a6382edc;border:2px solid #ffd365;border-radius:5px;box-shadow:2px 3px #532e2655}
+.festival .food-label{background:#fff2d0f4;border:2px solid #c55532;color:#8f362a;transform:rotate(-1deg)}
+.festival .chef{height:82%;width:36%;left:5%;bottom:5%;object-fit:contain;object-position:center bottom}
+.festival .stage.cooking .chef{animation:festival-work .38s infinite alternate ease-in-out}
+.festival .stage.cooking .dish{animation:festival-toss .85s infinite ease-in-out}
+.store-sign{position:absolute;top:10px;left:12px;z-index:5;padding:6px 11px;border-radius:8px;line-height:1.25}
+.food-label small{display:block;font-size:12px;font-weight:700;opacity:.95}
+@keyframes french-work{from{transform:rotate(-2deg) translateY(0)}to{transform:rotate(2deg) translateY(-4px)}}
+@keyframes french-plate{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.02)}}
+@keyframes festival-work{from{transform:rotate(-5deg) translateY(2px)}to{transform:rotate(7deg) translateY(-6px)}}
+@keyframes festival-toss{0%,100%{transform:translateY(0) rotate(0)}43%{transform:translateY(-25px) rotate(-9deg)}67%{transform:translateY(-14px) rotate(6deg)}}
+@media(max-width:450px){.french .chef{width:43%;left:2%;height:77%;bottom:4%}.festival .chef{width:45%;left:1%;height:78%;bottom:4%}.dish{left:49%;width:47%}.store-sign{padding:5px 7px}.french .line,.festival .line{top:43px}.food-label{font-size:12px;padding:5px 7px}.food-label small{font-size:11px}}
+.french .chef{width:41%;height:87%;left:5%;bottom:3%}.festival .chef{width:46%;height:90%;left:3%;bottom:2%}
+.french .chef-watch,.festival .chef-watch{height:70%;bottom:13%;width:33%;object-position:center bottom}
+.french .dish,.festival .dish{left:55%;width:35%;bottom:7%}
+@media(max-width:450px){.french .chef{width:49%;height:82%;left:0%;bottom:3%}.festival .chef{width:50%;height:86%;left:0%;bottom:2%}.french .dish,.festival .dish{left:51%;width:48%;bottom:5%}.french .chef-watch,.festival .chef-watch{width:40%;height:68%;bottom:13%}}
+/* Personalized protagonist; each kitchen has a separate working rhythm. */
+.french .art{background-image:url('culinary/french-kitchen-v14.webp');background-position:center 61%}
+.festival .art{background-image:url('culinary/festival-kitchen-v14.webp');background-position:center 61%}
+.owner-badge{position:absolute;right:12px;top:10px;padding:6px 10px;border-radius:9px;background:#fff9e4ed;color:var(--accent);font-weight:800;font-size:13px;z-index:4;border:1px solid var(--gold)}
+.french .chef{width:42%;height:90%;left:4%;bottom:3%;animation:french-idle 4s infinite ease-in-out}
+.festival .chef{width:46%;height:92%;left:2%;bottom:2%;animation:festival-idle 2.1s infinite ease-in-out}
+.french .stage.cooking .chef-prep{animation:french-chop .55s infinite ease-in-out}
+.french .stage.cooking .chef-stove{animation:french-sear .95s infinite ease-in-out}
+.french .stage.cooking .chef-plate{animation:french-sauce 1.35s infinite ease-in-out}
+.french .stage.cooking .chef-serve{animation:french-service 1.35s infinite ease-in-out}
+.festival .stage.cooking .chef-pour{animation:festival-pour .7s infinite alternate}
+.festival .stage.cooking .chef-flip{animation:festival-bounce .42s infinite alternate}
+.festival .stage.cooking .chef-griddle{animation:festival-flip .8s infinite ease-in-out}
+.festival .stage.cooking .chef-serve{animation:festival-service .8s infinite alternate}
+.french .stage.cooking .phase-prep .dish{animation:french-chop .75s infinite}
+.french .stage.cooking .phase-heat .dish{animation:french-sear .9s infinite}
+.french .stage.cooking .phase-finish .dish{animation:french-sauce 1.2s infinite}
+.french .stage.cooking .phase-serve .dish{animation:french-service 1.3s infinite}
+.festival .stage.cooking .phase-prep .dish{animation:festival-pour .8s infinite}
+.festival .stage.cooking .phase-heat .dish{animation:festival-toss .65s infinite}
+.festival .stage.cooking .phase-finish .dish{animation:festival-bounce .45s infinite alternate}
+.festival .stage.cooking .phase-serve .dish{animation:festival-service .8s infinite alternate}
+.cooking-fx{position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0}.stage.cooking .cooking-fx{opacity:1}
+.cooking-fx i{position:absolute;display:block;left:calc(58% + var(--i)*3%);bottom:14%;width:11px;height:20px;border-radius:45%;animation-delay:calc(var(--i)*.12s)!important}
+.french .cooking-fx.prep i{left:calc(20% + var(--i)*2.6%);background:#6b8d4c;width:7px;height:5px;animation:herb-chop .85s infinite ease-out}
+.french .cooking-fx.heat i{background:radial-gradient(ellipse at bottom,#ffedb0,#db994c 47%,#d06331 62%,transparent 68%);height:39px;width:22px;bottom:9%;animation:low-flame .6s infinite alternate}
+.french .cooking-fx.finish i{background:#986240;width:8px;height:13px;bottom:27%;animation:sauce-drop 1.25s infinite ease-in}
+.french .cooking-fx.serve i{background:#d7b878;width:6px;height:6px;bottom:30%;animation:delicate-glow 1.2s infinite ease-out}
+.festival .cooking-fx.prep i{background:#f9db97;width:15px;height:8px;bottom:20%;animation:batter-fill .55s infinite alternate}
+.festival .cooking-fx.heat i{background:#e5a253;border:1px solid #bb6b2d;width:19px;height:17px;border-radius:50%;bottom:22%;animation:ball-pop .8s infinite ease-in-out}
+.festival .cooking-fx.finish i{background:#82a655;width:7px;height:5px;bottom:28%;animation:herb-chop .65s infinite}
+.festival .cooking-fx.serve i{background:#fcca51;width:9px;height:9px;bottom:25%;animation:delicate-glow .8s infinite}
+@keyframes french-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-2px) rotate(1deg)}}
+@keyframes festival-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px) rotate(-2deg)}}
+@keyframes french-chop{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(1.5deg)}}
+@keyframes french-sear{0%,100%{transform:rotate(-1deg) translateY(0)}50%{transform:rotate(3deg) translateY(-5px)}}
+@keyframes french-sauce{0%,100%{transform:rotate(0)}50%{transform:rotate(3deg) translateY(-3px)}}
+@keyframes french-service{0%{transform:translateX(-5px)}50%{transform:translateX(15px) translateY(-3px)}100%{transform:translateX(0)}}
+@keyframes festival-pour{from{transform:rotate(-4deg)}to{transform:rotate(5deg) translateY(2px)}}
+@keyframes festival-bounce{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-10px) rotate(5deg)}}
+@keyframes festival-flip{0%,100%{transform:rotate(-5deg) translateY(0)}42%{transform:rotate(7deg) translateY(-18px)}}
+@keyframes festival-service{from{transform:translateX(-3px) scale(1)}to{transform:translateX(13px) scale(1.04)}}
+@keyframes herb-chop{0%{transform:translate(0,0) rotate(0);opacity:0}30%{opacity:.9}100%{transform:translate(calc((var(--i) - 4)*5px),-36px) rotate(100deg);opacity:0}}
+@keyframes low-flame{0%{transform:scaleY(.65);opacity:.5}100%{transform:scaleY(1.3);opacity:.9}}
+@keyframes sauce-drop{0%{transform:translateY(-48px);opacity:0}30%{opacity:.85}85%{transform:translateY(18px);opacity:.9}100%{opacity:0}}
+@keyframes ball-pop{0%,100%{transform:translateY(0) rotate(0);opacity:.2}45%{transform:translateY(-45px) rotate(190deg);opacity:1}}
+@keyframes batter-fill{from{transform:scale(.6);opacity:.3}to{transform:scale(1.2);opacity:.9}}
+@keyframes delicate-glow{0%{opacity:0;transform:translateY(12px) scale(.5)}40%{opacity:.9}100%{opacity:0;transform:translateY(-24px) scale(1.4)}}
+@media(max-width:450px){.owner-badge{font-size:11px;right:8px;padding:4px 6px}.french .chef,.festival .chef{width:49%;left:1%;height:86%}}
+@media(prefers-reduced-motion:reduce){.cooking-fx{display:none}}
+.french .line,.festival .line{z-index:5}

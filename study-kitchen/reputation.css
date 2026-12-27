@@ -1,0 +1,44 @@
+/* Compact, original restaurant-guide plaque at the top-right of each shop. */
+header .review-corner{flex:none;position:relative;z-index:20;align-self:center}
+.review-corner details{position:relative}
+.review-corner summary{display:flex;align-items:stretch;gap:0;list-style:none;cursor:pointer;padding:0;border-radius:10px;border:1px solid #d9b979;background:#fffaf0;box-shadow:0 2px 5px #503d2024;overflow:hidden;color:#563b21}
+.review-corner summary::-webkit-details-marker{display:none}
+.review-corner summary:focus-visible{outline:3px solid #c49b3d;outline-offset:2px}
+.award-emblem{display:grid;justify-items:center;align-content:center;gap:0;min-width:76px;padding:5px 7px;background:linear-gradient(145deg,#293b30,#1b2b22);color:#f5d88b;border-right:1px solid #c4ab72}
+.award-label{font:700 8px/1.1 Georgia,serif;letter-spacing:.08em}
+.award-stars{display:flex;white-space:nowrap;gap:1px;font-size:21px;line-height:1.15}
+.award-star{color:#d3b77b;opacity:.65}
+.award-star.earned{color:#ffdf7c;opacity:1;text-shadow:0 1px 4px #e2b74d80}
+.award-rank{font-size:10px;font-weight:800;white-space:nowrap}
+.review-rating{padding:4px 7px;display:grid;justify-items:center;align-content:center;min-width:51px;line-height:1.07}
+.review-rating small{font-size:10px;color:#745940;font-weight:750}
+.review-rating b{font-size:23px;letter-spacing:-.06em;color:#b96018;font-variant-numeric:tabular-nums}
+.award-popover{position:absolute;right:0;top:calc(100% + 7px);width:min(290px, calc(100vw - 32px));background:#fffaf0;color:#43392c;border:1px solid #c9aa67;border-radius:14px;padding:14px;box-shadow:0 8px 28px #211d1a3d;z-index:99;font-size:14px;line-height:1.4}
+.award-popover strong{font-size:16px}.award-popover p{margin:8px 0}.award-popover ol{list-style:none;padding:0;margin:10px 0}.award-popover li{padding:5px 6px;border-bottom:1px solid #ecdcc0}.award-popover li.achieved{color:#694f13;font-weight:850;background:#f6e9b9}.award-next{font-weight:750;background:#f3e9d5;padding:8px;border-radius:7px}.award-popover>small{font-size:12px;color:#685d4a}
+.french .award-emblem{background:linear-gradient(140deg,#19382d,#10261d);border-color:#c1a167}.festival .award-emblem{background:linear-gradient(140deg,#b64a32,#773327);border-color:#f0c879}.festival .review-corner summary{border-color:#c77140}.festival .review-rating b{color:#b43b24}
+header .brand{min-width:0}header .brand strong,header h1{overflow-wrap:anywhere}header .header-meta{display:flex;align-items:center;gap:7px;flex:none}
+@media(max-width:580px){header .tag,header .private{display:none}header .brand strong{font-size:clamp(14px,3.8vw,18px)}header .brand .logo{width:35px;height:35px;font-size:20px;padding:4px;flex:none}header h1{font-size:clamp(17px,4.2vw,23px)}.award-emblem{min-width:68px;padding:4px 5px}.award-stars{font-size:19px}.review-rating{min-width:45px;padding:4px 5px}.review-rating b{font-size:21px}}
+
+/* Mounted wall plaque. Keep it within the painted kitchen, not in the UI header. */
+.scene-award{position:absolute;top:10px;right:12px;z-index:15;filter:drop-shadow(1px 3px 2px #452f22a0)}
+.scene-award .award-plaque{position:relative;display:flex;padding:3px;gap:0;align-items:stretch;cursor:pointer;border:2px solid #c6a16a;border-radius:7px;background:linear-gradient(120deg,#e5c890,#936f3c 60%,#f2d7a5);box-shadow:inset 0 0 0 1px #fff1c3;transform:rotate(.6deg)}
+.scene-award .award-emblem{border-radius:3px 0 0 3px;min-width:89px;background:#314941;border-right:1px solid #bd9b5b;padding:4px 6px}
+.scene-award .award-label{font:900 11px/1.15 system-ui,sans-serif;letter-spacing:0;white-space:nowrap}
+.scene-award .award-stars{font-size:20px}
+.scene-award .award-rank{font-size:10px}
+.scene-award .review-rating{background:#fff4d9;border-radius:0 3px 3px 0;min-width:45px}
+.scene-award .review-rating b{font-size:22px}
+.scene-award .award-plaque::before,.scene-award .award-plaque::after{content:"";position:absolute;width:3px;height:3px;background:#73522b;border-radius:50%;box-shadow:0 1px 1px #f7dcac;top:1px;left:1px}
+.scene-award .award-plaque::after{left:auto;right:1px}
+#scene .scene-award .award-plaque{border-color:#b88d58;background:linear-gradient(135deg,#e3c28c,#b78450,#e8ca9a);transform:rotate(1.2deg)}
+#scene .scene-award .award-emblem{background:#6b6450;color:#ffe7a6}
+.french .scene-award .award-plaque{border-color:#d1b06d;transform:none;background:linear-gradient(135deg,#f2d292,#a37b39,#ddbc7b)}
+.french .scene-award .award-emblem{background:#19382b}
+.festival .scene-award .award-plaque{border:2px solid #704123;background:#edb65d;transform:rotate(-1deg)}
+.festival .scene-award .award-emblem{background:#a33b2a;color:#fff1b9}
+.rating-dialog{width:min(360px,calc(100vw - 30px));border:2px solid #c9a760;padding:0;border-radius:18px;background:#fffaf0;color:#49351c;box-shadow:0 10px 40px #241c1766}
+.rating-dialog::backdrop{background:#2b211b77}
+.award-dialog-head{display:flex;align-items:center;justify-content:space-between;padding:11px 15px;background:#344638;color:#ffe7ab}
+.award-dialog-head button{font-size:24px;color:#ffe7ab;background:none;border:0;line-height:1;min-width:36px;min-height:36px}
+.rating-dialog .award-popover{position:static;width:100%;border:0;box-shadow:none;border-radius:0}
+@media(max-width:580px){.scene-award{top:7px;right:7px}.scene-award .award-plaque{padding:2px}.scene-award .award-emblem{min-width:72px;padding:3px 4px}.scene-award .award-label{font-size:10px}.scene-award .award-stars{font-size:17px}.scene-award .award-rank{font-size:9px}.scene-award .review-rating{min-width:37px;padding:3px 4px}.scene-award .review-rating b{font-size:19px}}
