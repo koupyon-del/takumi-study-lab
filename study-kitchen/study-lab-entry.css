@@ -1,2 +1,3 @@
 .study-lab-return{display:inline-block;color:#415944;font-size:14px;font-weight:750;text-decoration:none;border:1px solid #c9d1bf;background:#fffdf2;border-radius:9px;padding:8px 12px;margin:0 0 8px}
 .study-lab-return:focus-visible{outline:3px solid #ba8940;outline-offset:2px}
+.kitchen-return-links{display:flex;gap:8px;flex-wrap:wrap}
